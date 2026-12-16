@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><base target="_top"><style>
+:root{--navy:#1c3177;--blue:#7f96c2;--line:#7f96c280;--wash:#7f96c215}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:white;color:var(--navy)}header,main{max-width:1200px;margin:auto;padding:14px 20px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--blue);gap:12px}header #status{font-size:13px}h1{font-size:1.55rem;margin:8px 0 16px}h2{font-size:1.15rem;margin:0 0 12px}p{margin:7px 0}button,input,select{font:inherit;line-height:1.35;padding:7px 10px;border:1px solid var(--blue);border-radius:3px;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover{background:var(--wash)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--navy);outline-offset:2px}button:disabled{opacity:.45;cursor:default}.primary{background:var(--navy);color:white}.primary:hover{background:var(--navy)}form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}input[type=number]{width:86px}label{display:inline-block;margin-bottom:5px}.panel{background:white;border:0;border-top:1px solid var(--blue);border-radius:0;padding:14px 0;min-width:0}details{margin:10px 0}summary{cursor:pointer;font-size:14px;font-weight:600}details[open]>summary{margin-bottom:10px}#desk{display:block}video{width:100%;max-height:58vh;background:#101624}table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:15px}th,td{text-align:left;padding:8px 10px;border:1px solid var(--line);line-height:1.45}th{background:var(--wash);font-weight:600}thead th{position:sticky;top:0;z-index:1;background:#f3f5fa}tr[data-id]{cursor:pointer}tr[data-id]:hover,tr.selected{background:var(--wash)}.scroll{overflow:auto;max-height:65vh}#drop{display:block;border:1px dashed var(--blue);padding:10px;margin-bottom:14px}#drop input{display:block;width:100%;margin-top:6px;padding:0;border:0}#tap{width:100%}#action{display:block;width:100%}[hidden]{display:none!important}
+#tap{min-height:55dvh;font-size:clamp(2rem,10vw,4rem);touch-action:manipulation}
+#action{margin:12vh auto;width:100%;min-height:46dvh;font-size:clamp(2rem,10vw,4rem);touch-action:manipulation}
+#teamGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:6px;margin:10px 0}
+#teamGrid button{min-height:54px;background:var(--navy);color:white;font-size:1.25rem;touch-action:manipulation}
+#unknown{width:100%;min-height:54px;background:var(--blue);color:#111f4c}
+.historyRow{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--blue);padding:6px 0}
+.historyRow span{margin-right:auto}
+#timeline td:nth-child(4){white-space:pre-wrap;overflow-wrap:anywhere;min-width:160px;max-width:320px}
+
+.viewSwitch{display:flex;gap:6px;margin:12px 0}.viewSwitch button[aria-pressed=true]{background:var(--navy);color:white}
+#raceClock{margin-bottom:12px}#clockTools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#nowTime{font-variant-numeric:tabular-nums;font-size:1.5rem}#raceSeek{width:100%;accent-color:var(--navy);padding:8px 0}#ruler{position:relative;touch-action:none;user-select:none;overflow:hidden;border:1px solid var(--blue);border-radius:8px;margin-top:8px}#axisTicks{height:30px;margin-left:76px;position:relative}.axisTick{position:absolute;transform:translateX(-50%);font-size:12px;white-space:nowrap}.timeLane{display:flex;border-top:1px solid #7f96c260;min-height:44px}.laneName{width:76px;flex-shrink:0;padding:9px 5px;font-size:13px}.laneTrack{position:relative;flex:1;min-width:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#7f96c225 calc(25% - 1px),#7f96c225 25%)}.timeMark{position:absolute;top:5px;padding:3px 6px;min-height:28px;border-radius:5px;font-size:12px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}.timeMark.passage{background:var(--navy);color:white}.timeMark.number{background:var(--blue);color:#111f4c;border-color:var(--navy)}.timeMark.note{background:#7f96c235}.timeMark.selected{outline:2px solid var(--navy);outline-offset:2px}.timeMark.clip{background:var(--blue);color:#111f4c;text-align:left}.nowLine{position:absolute;top:26px;bottom:0;width:2px;background:var(--navy);pointer-events:none;z-index:3}.nowLine:before{content:'▼';position:absolute;top:-14px;left:-6px;font-size:14px}#nearVideos{display:flex;flex-direction:column;gap:6px;margin:8px 0}#nearVideos button{text-align:left;font-size:14px;overflow-wrap:anywhere}#nearVideos button[aria-pressed=true]{background:var(--navy);color:white}#nearStatus{font-size:14px}#clockHint{font-size:13px}#ruler button:focus-visible{outline:3px solid var(--navy)}
+.laneGroup{padding:5px 8px;font-size:13px;font-weight:bold;border-top:2px solid var(--navy);background:white}.laneGroup.judging{border-top:3px double var(--navy);background:#7f96c225}.timeLane.timing .laneName{border-left:4px solid var(--navy);font-variant-numeric:tabular-nums}.timeLane.judging .laneName{border-left:4px solid var(--blue);background:#7f96c225;font-variant-numeric:tabular-nums}.timeLane.judging .laneTrack{background-color:#7f96c210}
+
+.registrationSummary{margin:12px 0}.rankTabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}#leaderboard{margin-top:16px}#resultsState{font-weight:bold}#resultsUpdate{font-size:14px}#resultsIssues{font-size:14px}#shareUrl{width:100%;font-size:14px}#editElapsed{width:140px}#rankTable td{font-variant-numeric:tabular-nums}
+
+.viewSwitch,.rankTabs{gap:0;border-bottom:1px solid var(--line)}.viewSwitch button,.rankTabs button{background:white;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--navy);padding:8px 12px;min-height:40px;font-weight:400}.viewSwitch button[aria-pressed=true],.rankTabs button[aria-pressed=true]{background:white;color:var(--navy);border-bottom-color:var(--navy);font-weight:700}.viewSwitch button:hover,.rankTabs button:hover{background:var(--wash)}#rankKind{margin-bottom:4px}#rankFilters{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}#rankFilters label{display:flex;align-items:center;gap:6px;margin:0}#rankFilters select{min-height:40px}#leaderboard{border-top:1px solid var(--navy);margin-top:22px}#rankTitle{margin:12px 0;font-size:1.2rem}#resultsMeta{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}#resultsState{font-weight:600}#resultsUpdate{margin:0;font-size:13px}#resultsIssues:empty{display:none}#resultsIssues{border-left:3px solid var(--blue);padding-left:8px;font-size:13px}#rankTable th:first-child,#rankTable td:first-child{width:3.5em;text-align:center}#rankTable th:nth-child(2),#rankTable td:nth-child(2){width:7.5em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#rankTable td:nth-child(2){font-weight:650}#rankTable td:nth-child(3){white-space:normal;min-width:8em;overflow-wrap:anywhere}#rankTable tbody tr:nth-child(even){background:#7f96c20a}#teamDetailTable td:nth-child(n+3){white-space:pre-line;min-width:9em}#teamResultDetails{margin-top:12px}#resultExports{margin-top:14px}#resultExports button{font-size:13px;font-weight:400}#reviewSettings>.panel{border:0;padding:6px 0}.registrationSummary{margin:0}.registrationSummary p{font-size:14px}.settingsDetails{font-size:14px}#correctionControls{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}#correctionControls form{margin:10px 0}#nearVideos button{border-radius:2px}#ruler{border-radius:2px}#clockHint{margin-top:8px}#results h1{margin-bottom:4px}
+@media(max-width:600px){header,main{padding:12px}.rankTabs button{padding:8px 9px}th,td{padding:8px;font-size:14px}#rankTable td:nth-child(3){min-width:7em}#rankTable td:nth-child(n+4){white-space:normal;min-width:5em}#clockTools{gap:6px}#prevPass,#nextPass{font-size:14px}}
+
+#unknown{min-height:100px;font-size:1.7rem;margin-top:12px;touch-action:manipulation}#profileForm{margin:10px 0}#nickname{max-width:220px}#timeline .cellEdit{width:100%;min-width:90px;border:1px solid transparent;background:transparent;border-radius:2px;padding:6px;font:inherit}#timeline .cellEdit:hover,#timeline .cellEdit:focus{border-color:var(--blue);background:white}#timeline textarea.cellEdit{min-width:160px;min-height:38px;resize:vertical;color:inherit}#timeline .rawCell{background:var(--wash);font-size:13px;white-space:pre-line}#timeline th{white-space:pre-line}#timeline td{padding:3px 5px}#timeline tr.near-current{box-shadow:inset 4px 0 var(--navy)}#timeline tr.near-current>td:first-child{background:#7f96c225}#timeline .state-draft{color:#ad2831;border-left:3px solid #ad2831;background:#ad28310a}#timeline .state-checked{color:#1c5db0;border-left:3px solid #1c5db0;background:#1c5db00a}#timeline .state-final{color:#19733e;border-left:3px solid #19733e;background:#19733e0a}#timeline tr.excluded{opacity:.55}#cellHelp{font-size:12px}#videoPosition{font-size:1.1rem;font-weight:650;font-variant-numeric:tabular-nums}#videoClipPosition{font-size:13px;font-variant-numeric:tabular-nums}#ruler .laneName{width:76px;overflow-wrap:anywhere;font-size:12px}
+.deviceIgnored{opacity:.5;background:#eef0f4!important}#timeline th label{display:flex;gap:5px;align-items:center;font-size:12px;font-weight:400;margin-top:6px}#timeline th input[type=checkbox]{accent-color:var(--navy);width:17px;height:17px}#timingTolerance{font-size:13px;margin-bottom:10px}#tapWindow{width:65px}
+.rawRecord{display:flex;align-items:center;gap:6px;margin:2px 0;white-space:nowrap}.rawRecord input{width:17px;height:17px;accent-color:var(--navy)}.recordIgnored{opacity:.5}.rawRecord.recordIgnored span{text-decoration:line-through}#timeline tr.inactive>td:first-child{background:#eef0f4}
+#timeline td>small{display:block;font-size:10px;padding-left:6px}#timeline td:first-child .cellEdit{min-width:110px}
+#historyTools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:14px}.cancelledRecord>span{opacity:.6;text-decoration:line-through}.historyRow{flex-wrap:wrap}.historyRow button{min-height:42px}
+
+#admin textarea{width:100%;min-height:110px;font:inherit}#adminTable input{width:100%;min-width:105px}#adminTable input[type=number]{min-width:70px;width:80px}#adminTable select{max-width:115px}#admin .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}#adminSettings input[type=text]{width:220px}#printArea{display:none}#printArea table{white-space:normal;font-size:11px}#printArea td{vertical-align:top;white-space:pre-line}#printArea small{display:block}#printArea h1{font-size:20px}#printArea h2{font-size:16px}
+#printArea .excelRecord{font-family:"MS Mincho","ＭＳ 明朝","Yu Mincho","Hiragino Mincho ProN",serif;table-layout:fixed;border-collapse:collapse;width:100%;font-size:11pt;color:#000;white-space:normal}#printArea .excelRecord th,#printArea .excelRecord td{border:1px dotted #000;background:white;color:#000;font-weight:400;text-align:center;padding:1px 3px;height:17.5px;line-height:1.25;vertical-align:middle;white-space:normal;overflow-wrap:anywhere}#printArea .excelRecord .excelTitle th{border:0;height:30px;padding:0 0 8px;font-size:13pt}#printArea .excelRecord .excelTitle th:last-child{text-align:right;font-size:10pt}#printArea .excelTeam tr:first-child td.excelRunner{border-bottom:0;text-align:left}#printArea .excelTeam tr:nth-child(2) td{border-top:0;border-bottom:0}#printArea .excelTeam tr:nth-child(3) td{border-top:0}#printArea .excelRecord .excelLegRank{border-right:0;text-align:center;font-size:10pt}#printArea .excelRecord .excelLegTime{border-left:0;text-align:right;white-space:nowrap;font-size:10pt}#printArea .excelRecord .excelTotal{white-space:nowrap}#printArea .excelFootnote{font-family:"MS Mincho","ＭＳ 明朝",serif;font-size:9pt;margin:8px 0}#printArea .excelTeam{break-inside:avoid}
+@media print{body>*{display:none!important}body>#printArea{display:block!important;color:#111}#printArea th{position:static;background:#eee;color:#111}#printArea tr{break-inside:avoid}#printArea thead{display:table-header-group}@page{size:A4 landscape;margin:10mm}}
+#stopwatch{text-align:center;padding-top:15vh}#stopwatchTime{font-size:clamp(48px,14vw,170px);line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}#stopwatchState{font-size:20px}
+</style></head><body><header><strong>駅伝計時</strong><span id="status">接続中</span></header><main>
+<section id="admin" hidden><h1>登録・大会設定</h1><details id="adminSettings"><summary>大会設定</summary><form id="tournamentForm"><label>大会名 <input id="tournamentName" type="text" maxlength="100" required></label><label>開催日 <input id="tournamentDate" type="date"></label><label>1周の距離（任意） <input id="lapDistance" type="text" maxlength="30" placeholder="例：2.4km"></label><label><input id="opRanked" type="checkbox"> OPを順位に含める</label></form><p>番号帯（開始・終了・区分をタブ区切りで入力）</p><textarea id="divisionBands" aria-label="番号帯の設定" spellcheck="false"></textarea></details><details><summary>Excelからまとめて貼り付け</summary><p>No.ｶｰﾄﾞ・チーム名・1区〜5区の7列。女子は氏名に●または*。黒丸の表記ゆれにも対応します。</p><textarea id="rosterPaste" aria-label="名簿の貼り付け" spellcheck="false"></textarea><button id="applyPaste" type="button">表に反映</button></details><div class="toolbar"><button id="addTeam" type="button">チームを追加</button><strong id="adminCount"></strong><button id="saveAdmin" type="button" class="primary" disabled>変更を保存</button><button id="reloadAdmin" type="button">再読み込み</button></div><p id="adminMessage" role="status"></p><div class="scroll"><table id="adminTable"></table></div><p>性別は全員女子なら女子、それ以外は男子として自動判定。チーム単位で指定もできます。棄権は完走した個人の記録を残し、失格・未出走はチーム・個人とも順位対象外にします。</p></section>
+<section id="stopwatch" hidden><h1>大会時計</h1><div id="stopwatchTime">0:00.0</div><p id="stopwatchState">接続中</p></section>
+<section id="control" hidden><p id="controlRegistration"></p><button id="action" class="primary" disabled>スタート</button></section>
+<section id="lap" hidden><label>係 <select id="role"><option value="tap">計時</option><option value="judge">判別</option></select></label> <strong id="device"></strong><form id="profileForm"><input id="nickname" aria-label="ハンドルネーム" placeholder="ハンドルネーム" maxlength="20"><button>保存</button></form><p id="last"></p><button id="tap" class="primary" disabled>通過</button><div id="judge" hidden><p id="registeredCount">チーム登録を読み込み中</p><div id="teamGrid"></div><button type="button" id="unknown" class="primary">不明</button></div><h2>この端末の記録</h2><div id="historyTools"><span id="historyCount"></span><button id="historyToggle" type="button">すべて表示</button></div><div id="history"></div></section>
+<section id="results" hidden><h1>学内駅伝 速報・結果</h1></section>
+<section id="review" hidden><details id="reviewSettings"><summary>設定・記録</summary><form id="timingTolerance"><label>判別と計時の差 <input id="judgeWindow" type="number" min="0.001" step="0.001" value="10" required> 秒</label><label>計時同士の差 <input id="tapWindow" type="number" min="0.001" step="0.001" value="3" required> 秒</label><button id="applyTapWindow">適用</button></form><p><button id="backup">JSONを保存</button></p></details><details id="timelineToggle" open><summary>タイムライン</summary>
+<div id="raceClock" class="panel"><div id="clockTools"><strong>今ここ <span id="nowTime">—</span></strong><button id="prevPass" type="button">前の通過</button><button id="nextPass" type="button">次の通過</button><label>表示幅 <select id="clockZoom"><option value="60">1分</option><option value="300">5分</option><option value="all" selected>全体</option></select></label></div><input id="raceSeek" type="range" min="0" max="1" step="0.01" value="0" aria-label="今ここ：レース経過秒"><div id="ruler" aria-label="レースの時間軸"><div id="axisTicks"></div><div id="clockLanes"></div><div id="nowLine" class="nowLine" hidden></div></div><p id="clockHint">時間軸をクリック・ドラッグして移動。通過を選ぶと訂正できます。</p></div>
+</details><div id="desk"><div class="panel"><h2 id="tableCaption">現在位置付近</h2><p id="unmatched"></p><div id="recordTable" class="scroll"><table id="timeline"></table></div><p id="cellHelp">セルはEnterまたは欄を離れると保存。原本のチェックでその1件だけ除外・復帰。</p></div><div class="panel"><h2>動画</h2><label id="drop">元動画を選択・ドロップ <input id="files" type="file" accept="video/*,.mov,.mp4" multiple></label><label>動画 <select id="movie" aria-label="動画一覧"></select></label><div><span id="videoDateStatus"></span> <button id="editVideoDate" type="button" disabled>時刻を編集</button></div><form id="videoDateEdit" hidden><label>撮影開始 <input id="videoStart" type="datetime-local" step="0.001" required></label><button type="submit">変更を保存</button><button id="cancelVideoDate" type="button">キャンセル</button></form><video id="video" controls playsinline></video><p id="videoPosition"></p><p id="videoClipPosition"></p><p id="selected"></p></div></div></section>
+<section id="leaderboard" class="panel" hidden><div id="resultsMeta"><div id="resultsState"></div><p id="resultsUpdate"></p></div><p id="resultsIssues"></p><p id="tournamentInfo"></p><button id="printResults" type="button" hidden>成績表を印刷</button><div id="rankKind" class="rankTabs" role="group" aria-label="順位の種類"><button id="teamRanks" aria-pressed="true">チーム</button><button id="individualRanks" aria-pressed="false">個人</button></div><div id="rankFilters"><label>男女 <select id="rankGender" aria-label="男女で絞り込み"></select></label><label>区分 <select id="rankCategories" aria-label="区分で絞り込み"></select></label></div><h2 id="rankTitle"></h2><div class="scroll"><table id="rankTable"></table></div><details id="teamResultDetails"><summary>走者・周回記録</summary><div class="scroll"><table id="teamDetailTable"></table></div></details></section></main><section id="printArea"></section><script>
+<?!= core ?>
+const boot = <?!= boot ?>;
+const $=id=>document.getElementById(id);
+const uid=()=>crypto.randomUUID();
+const localKey='ekiden:'+boot.key;
+const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+const device=get('ekiden-device',null)||uid();
+localStorage.setItem('ekiden-device',JSON.stringify(device));
+let stopwatchState={zero:null,stop:null},stopwatchReady=false;
+let queue=['results','stopwatch'].includes(boot.mode)?[]:get(localKey,[]), events=[], cursor=0, ready=false, busy=false, clockOffset=0;
+let selected=null, movies=[], active=null, jump=null, judgeDevice='';
+let playhead=null,clockRun=null,reviewData=null,clockView=null,recordView=get(localKey+':view','time');
+let liveResults=null,resultKind='team',resultCategory={gender:'',division:''},lastResultUpdate=null;
+let registration={teams:[],teamCount:0,errors:[],configured:false},teamButtonFingerprint='';
+let adminDraft=[],adminDirty=false,adminRevision=null,adminSaving=false;
+const rpc=(name,...args)=>new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[name](boot.mode,boot.key,...args));
+const event=(kind,other={})=>{
+ if(['results','admin','stopwatch'].includes(boot.mode))return false;
+ const entry={id:uid(),device,t:Date.now()+clockOffset,kind,...other};
+ queue.push(entry);
+ try{localStorage.setItem(localKey,JSON.stringify(queue))}catch(error){queue.pop();$('status').textContent='端末に保存できません';return}
+ render();void sync();return true;
+};
+const saveQueue=()=>localStorage.setItem(localKey,JSON.stringify(queue));
+async function sync(){
+ if(boot.mode==='admin'||busy)return;
+ busy=true;
+ try{
+  const batch=queue.slice(0,100);
+  if(batch.length){
+   await rpc('appendEvents',batch);
+  }
+  const sent=Date.now(), state=await rpc('readState',cursor);
+  const received=Date.now();
+  lastResultUpdate=received;
+  if(boot.mode==='stopwatch'){stopwatchState=state.clock;stopwatchReady=true;ready=true;if(received-sent<2000)clockOffset=state.now-(sent+received)/2;$('status').textContent='接続済み';renderStopwatch();return}
+  if(boot.mode==='results'){liveResults=state.results;ready=true;$('status').textContent='自動更新中';renderResults();return}
+  if(state.registration)registration=state.registration;
+  if(!ready||(!race().run&&received-sent<1000))clockOffset=state.now-(sent+received)/2;
+  if(state.cursor<cursor){events=[];cursor=0;return}
+  if(state.events.length)events.push(...state.events);
+  cursor=state.cursor;ready=true;
+  const ack=new Set(batch.map(e=>e.id));
+  queue=queue.filter(e=>!ack.has(e.id));saveQueue();
+  $('status').textContent=queue.length?'未送信 '+queue.length:'接続済み';
+ }catch(error){$('status').textContent='通信待ち'+(queue.length?' · 未送信 '+queue.length:'');$('status').title=error.message??String(error);console.error(error)}
+ finally{busy=false;render()}
+}
+const all=()=>[...new Map([...events,...queue].map(e=>[e.id,e])).values()];
+const fmt=ms=>{
+ if(!Number.isFinite(ms))return '—';
+ const abs=Math.abs(ms),s=Math.floor(abs/1000);
+ return (ms<0?'−':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'.'+String(Math.floor(abs%1000/10)).padStart(2,'0');
+};
+const name=id=>id.slice(0,6).toUpperCase();
+$('device').textContent=name(device);
+// 到着順を保ち、押し漏れ・余分な番号の両方を飛ばせる時刻照合。
+function race(){return raceData_(all(),'',registration.teams,registration.errors)}
+function deviceLabel(id,data=race()){
+ const nickname=data.profiles?.[id]?.trim();return nickname?nickname+'\n'+name(id):name(id);
+}
+function nearbyPassages(rows,time,limit=7){
+ if(!rows.length)return {rows:[],nearest:null};
+ let closest=0;
+ for(let i=1;i<rows.length;i++)if(Math.abs(rows[i].t-time)<Math.abs(rows[closest].t-time))closest=i;
+ const start=Math.max(0,Math.min(closest-Math.floor(limit/2),rows.length-limit));
+ return {rows:rows.slice(start,start+limit),nearest:rows[closest].id};
+}
+function commitCell(id,field,value){
+ const data=race(),row=data.rows.find(r=>r.id===id);if(!row)return false;
+ let patch;
+ if(field==='t'){
+  if(!value.trim()){if(row.inactive&&!row.manualTime)return false;return event('edit',{target:id,run:data.run,patch:{t:null,status:'暫定',confirmed:false}})}
+  const ms=parseElapsed(value);
+  if(ms===null||!Number.isSafeInteger(ms)||ms<0||(data.stop&&data.zero+ms>data.stop)){alert('分:秒.小数、または秒数で入力してください。終了時刻を超える時刻は使えません。');return false}
+  if(!row.inactive&&Math.round(row.t-data.zero)===ms)return false;
+  patch={t:data.zero+ms,status:'暫定',confirmed:false,...(row.team!=null?{team:row.team,teamOverride:true}:{}),...(row.judgeId?{judgeId:row.judgeId}:{})};
+ }else if(field==='team'){
+  const team=value===''?null:Number(value);
+  if(team!==null&&(!Number.isInteger(team)||!data.roster.some(t=>t.number===team))){alert('登録されたチームを選んでください。');return false}
+  if(team===row.team)return false;
+  patch={team,teamOverride:true,status:'暫定',confirmed:false};
+ }else if(field==='status'){
+  if(!['暫定','確認','確定'].includes(value)||value===row.status)return false;
+  if(value==='確定'&&row.inactive){alert('有効な計時を戻すか、タイムを手入力してから確定してください。');return false}
+  if(value==='確定'&&row.team==null){alert('チームを選んでから確定してください。');return false}
+  patch={status:value,confirmed:value==='確定',...(value==='確定'?{t:row.t}:{}),...(value!=='暫定'&&row.team!=null?{team:row.team,teamOverride:true,...(row.judgeId?{judgeId:row.judgeId}:{})}:{})};
+ }else if(field==='memo'){
+  if(value.length>500){alert('メモは500文字以内です。');return false}
+  if(value===row.memo)return false;patch={memo:value};
+ }else return false;
+ return event('edit',{target:id,patch,run:data.run});
+}
+function renderEditableTable(data=reviewData){
+ if(boot.mode!=='review'||!data||cellEditing)return;
+ const displayRows=[...data.rows,...data.unplacedJudges.map(j=>({id:'judgeOnly:'+j.id,kind:'judgeOnly',t:j.t,taps:[],judgeRecords:{[j.device]:[j]}}))].sort((a,b)=>a.t-b.t);
+ const near=nearbyPassages(displayRows,playhead??data.zero??0);
+ const rows=displayRows;
+ const key=JSON.stringify([rows,near.nearest,selected,data.devices,data.judgeDevices,data.profiles,data.excludedRecords,data.tapWindowMs,recordView]);
+ $('tableCaption').textContent='通過一覧';
+ $('unmatched').textContent=[...(data.unmatched.length?['未対応の判別 '+data.unmatched.length+'件']:[]),...(data.timingNotices??[])].join(' ／ ');
+ if(key===tableFingerprint)return;tableFingerprint=key;
+ const head=document.createElement('thead'),body=document.createElement('tbody'),header=document.createElement('tr');
+ for(const title of ['タイム','チーム','状態','メモ']){const th=document.createElement('th');th.textContent=title;th.setAttribute('scope','col');header.append(th)}
+ for(const device of data.judgeDevices){const th=document.createElement('th');th.textContent='判別\n'+deviceLabel(device,data);th.setAttribute('scope','col');header.append(th)}
+ for(const device of data.devices){const th=document.createElement('th');th.textContent='計時\n'+deviceLabel(device,data);th.setAttribute('scope','col');header.append(th)}
+ head.append(header);
+ function editor(row,field,value){
+  const node=document.createElement(field==='status'||field==='team'?'select':field==='memo'?'textarea':'input');
+  node.className='cellEdit';node.dataset.cellEditor='true';node.dataset.field=field;node.dataset.rowId=row.id;
+  node.setAttribute('aria-label',fmt(row.t-data.zero)+' '+({t:'タイム',team:'チーム',status:'状態',memo:'メモ'}[field]));
+  if(field==='status')node.replaceChildren(...['暫定','確認','確定'].map(s=>new Option(s,s)));
+  if(field==='team'){
+   const options=[new Option('不明',''),...data.roster.map(t=>new Option(t.number+' '+t.name,String(t.number)))];
+   if(row.team&&!data.roster.some(t=>t.number===row.team))options.push(new Option(row.team+'（未登録）',String(row.team)));
+   node.replaceChildren(...options);
+  }
+  if(field==='memo'){node.maxLength=500;node.rows=1}
+  node.value=value;if(field==='t'&&row.inactive)node.placeholder='有効な計時なし';
+  node.onfocus=()=>{cellEditing=true;selected=row.id;$('selected').textContent='通過 '+elapsedInput(row.t-data.zero);syncControls()};
+  node.onclick=e=>e.stopPropagation();
+  let cancelled=false;
+  node.onkeydown=e=>{
+   if(e.key==='Escape'){cancelled=true;node.value=value;node.blur();e.preventDefault()}
+   else if(e.key==='Enter'&&field!=='memo'){node.blur();e.preventDefault()}
+  };
+  node.onblur=()=>{
+   if(!cancelled)commitCell(row.id,field,node.value);
+   queueMicrotask(()=>{cellEditing=!!document.activeElement?.dataset?.cellEditor;if(!cellEditing){tableFingerprint='';renderEditableTable(reviewData??race())}});
+  };
+  return node;
+ }
+ for(const row of rows){
+  const tr=document.createElement('tr');tr.dataset.id=row.id;
+  tr.classList.toggle('selected',selected===row.id);tr.classList.toggle('inactive',!!row.inactive);tr.classList.toggle('near-current',near.nearest===row.id);tr.classList.toggle('excluded',!!row.excluded);
+  tr.onclick=e=>{if(row.kind!=='judgeOnly'&&!e.target.closest('input,select,textarea,button,label'))choose(row.id)};
+  const cells=row.kind==='judgeOnly'?['—','—','判別のみ',''].map(text=>{const node=document.createElement('span');node.textContent=text;return node}):[editor(row,'t',row.inactive?'':elapsedInput(row.t-data.zero)),editor(row,'team',row.team==null?'':String(row.team)),editor(row,'status',row.status),editor(row,'memo',row.memo)];
+  cells.forEach((node,i)=>{const td=document.createElement('td');if(i===2)td.className=row.status==='確定'?'state-final':row.status==='確認'?'state-checked':'state-draft';td.append(node);if(i===0&&row.manualTime){const note=document.createElement('small');note.textContent='手入力・確定値';td.append(note)}tr.append(td)});
+  function rawCell(records,kind){
+   const td=document.createElement('td');td.className='rawCell';
+   if(!records.length)td.textContent='—';
+   for(const record of records){
+    const label=document.createElement('label');label.className='rawRecord'+(data.excludedRecords.includes(record.id)?' recordIgnored':'');
+    const check=document.createElement('input');check.type='checkbox';check.checked=!data.excludedRecords.includes(record.id);check.dataset.record=record.id;
+    const text=document.createElement('span');text.textContent=(kind==='judge'?(record.team??'不明')+' / ':'')+elapsedInput(record.t-data.zero);
+    check.setAttribute('aria-label',deviceLabel(record.device,data)+' '+elapsedInput(record.t-data.zero)+'の記録を集計に使う');
+    check.onchange=()=>event('recordUse',{target:record.id,included:check.checked,run:data.run,...(row.kind==='judgeOnly'?{}:{rowId:row.id})});
+    label.append(check,text);td.append(label);
+   }
+   tr.append(td);
+  }
+  for(const device of data.judgeDevices)rawCell(row.judgeRecords?.[device]??[],'judge');
+  for(const device of data.devices)rawCell(row.taps.filter(t=>t.device===device),'tap');
+  body.append(tr);
+ }
+ $('timeline').replaceChildren(head,body);
+}
+
+function table(element,head,rows){
+ const tr=(cells,tag)=>{const row=document.createElement('tr');for(const value of cells){const cell=document.createElement(tag);cell.textContent=value;if(tag==='th')cell.setAttribute('scope','col');row.append(cell)}return row};
+ const a=document.createElement('thead'),b=document.createElement('tbody');
+ a.append(tr(head,'th'));
+ for(const item of rows){
+  const row=tr(item.cells,'td');
+  if(item.id){row.dataset.id=item.id;row.tabIndex=0;row.classList.toggle('selected',item.id===selected);row.onclick=()=>choose(item.id);row.onkeydown=e=>{if(e.key==='Enter')choose(item.id)}}
+  b.append(row);
+ }
+ element.replaceChildren(a,b);
+}
+let cellEditing=false,tableFingerprint='';
+function renderStopwatch(){
+ const {zero,stop}=stopwatchState;const elapsed=Number.isFinite(zero)?Math.max(0,(stop??Date.now()+clockOffset)-zero):0;
+ $('stopwatchTime').textContent=fmt(elapsed).slice(0,-1);
+ $('stopwatchState').textContent=!stopwatchReady?'接続中':zero===null?'スタート待ち':stop!==null?'終了':'競技中';
+}
+function render(){
+ if(boot.mode==='stopwatch'){renderStopwatch();return}
+ if(boot.mode==='results'){renderResults();return}
+ const data=race(), live=!!data.zero&&!data.stop;
+ if(selected&&!data.rows.some(r=>r.id===selected)){selected=null;$('selected').textContent=''}
+ if(boot.mode==='review'){
+  reviewData=data;
+  liveResults=resultsData_(data,registration.config);renderResults();
+  if(clockRun!==data.run){clockRun=data.run;playhead=data.zero??null;selected=null;$('video').pause()}
+  if(document.activeElement!==$('tapWindow'))$('tapWindow').value=data.tapWindowMs/1000;
+  if(document.activeElement!==$('judgeWindow'))$('judgeWindow').value=data.windowMs/1000;
+  $('applyTapWindow').disabled=!ready||!data.run;
+  applyRecordView();drawRaceTimeline(data);syncControls();
+ }
+ if(boot.mode==='control'){
+  $('action').textContent=data.stop?'次のレース':live?'終了':'スタート';
+  $('action').disabled=!ready||queue.length>0||(!data.run&&(registration.errors.length>0||!data.roster.length));
+  $('controlRegistration').textContent=registration.errors[0]||('登録 '+data.roster.length+'チーム · スプシから自動取得');
+ }
+ if(boot.mode==='lap'){
+  $('device').textContent=deviceLabel(device,data);
+  makeTeamButtons(data);
+  for(const button of document.querySelectorAll('#tap,#teamGrid button,#unknown'))button.disabled=!live;
+  renderHistory(data);
+ }
+ if(boot.mode==='review')renderEditableTable(data);
+}
+$('action').onclick=()=>{
+ const {zero,stop,run}=race();
+ if(stop){if(confirm('前の記録を残して次のレースを準備しますか？'))event('next',{run});return}
+ if(zero&&!confirm('レースを終了しますか？'))return;
+ event(zero?'end':'start',{run});
+};
+$('role').value=get(localKey+':role','tap');
+function setRole(){
+ const timing=$('role').value==='tap';
+ $('tap').hidden=!timing;$('judge').hidden=timing;
+ localStorage.setItem(localKey+':role',JSON.stringify($('role').value));
+ if(ready)render();
+}
+$('role').onchange=setRole;setRole();
+function record(kind,team){
+ if(!race().zero||race().stop)return;
+ event(kind,{team,run:race().run});$('last').textContent=kind==='tap'?'通過 '+fmt(Date.now()+clockOffset-race().zero):'記録 '+(team??'不明');
+}
+$('tap').onclick=()=>record('tap',null);
+$('unknown').onclick=()=>record('judge',null);
+$('timingTolerance').onsubmit=e=>{e.preventDefault();const ms=Math.round(Number($('tapWindow').value)*1000),judgeWindow=Number($('judgeWindow').value);if(!race().run||!Number.isSafeInteger(ms)||ms<1||!Number.isFinite(judgeWindow)||judgeWindow<=0)return;event('settings',{run:race().run,tapWindowMs:ms,judgeWindow})};
+$('nickname').value=get('ekiden-nickname','');
+$('profileForm').onsubmit=e=>{
+ e.preventDefault();const nickname=$('nickname').value.trim();
+ if(nickname.length>20){alert('20文字以内で入力してください。');return}
+ if(event('profile',{nickname}))localStorage.setItem('ekiden-nickname',JSON.stringify(nickname));
+};
+function makeTeamButtons(data){
+ const teams=[...data.roster].sort((a,b)=>a.number-b.number);
+ $('registeredCount').textContent=teams.length+'チーム（スプシから自動取得）';
+ if(registration.errors.length)$('registeredCount').textContent=registration.errors[0];
+ const fingerprint=JSON.stringify(teams.map(t=>[t.number,t.name]));
+ if(fingerprint===teamButtonFingerprint)return;
+ teamButtonFingerprint=fingerprint;
+ $('teamGrid').replaceChildren(...teams.map(team=>{
+  const button=document.createElement('button');button.type='button';button.textContent=team.number;button.title=team.name;
+  button.onclick=()=>record('judge',team.number);return button;
+ }));
+}
+let lastHistory='',showAllHistory=false,historyRun=null;
+$('historyToggle').onclick=()=>{showAllHistory=!showAllHistory;lastHistory='';renderHistory(race())};
+function renderHistory(data){
+ if(historyRun!==data.run){historyRun=data.run;showAllHistory=false}
+ const own=(data.historyAll??data.history).filter(e=>e.device===device&&e.kind===$('role').value).sort((a,b)=>a.t-b.t).map((e,i)=>({...e,sequence:i+1})).reverse();
+ const records=showAllHistory?own:own.slice(0,10);
+ const state=JSON.stringify([data.run,$('role').value,showAllHistory,own,data.excludedRecords]);
+ if(state===lastHistory)return;lastHistory=state;
+ $('historyCount').textContent=records.length+' / '+own.length+'件（このレース）';
+ $('historyToggle').textContent=showAllHistory?'直近10件に戻す':'すべて表示';$('historyToggle').disabled=!own.length;
+ $('history').replaceChildren(...records.map(e=>{
+  const row=document.createElement('div');row.className='historyRow'+(e.cancelled?' cancelledRecord':'');
+  const label=document.createElement('span');
+  label.textContent='#'+e.sequence+' '+fmt(e.t-data.zero)+(e.kind==='judge'?' · '+(e.team??'不明'):'')+(e.cancelled?' · 取消済':'')+(e.outsideRace?' · レース時間外':'')+(!e.cancelled&&data.excludedRecords?.includes(e.id)?' · 集計側で除外中':'');
+  row.append(label);
+  if(e.kind==='judge'){
+   const button=document.createElement('button');button.textContent='番号修正';
+   button.onclick=()=>{
+    const input=prompt('新しいチーム番号（空欄は不明）',e.team??'');if(input===null)return;
+    const value=input.trim();
+    if(value&&!/^[1-9][0-9]{0,2}$/.test(value)){alert('1〜999を入力してください');return}
+    event('amend',{target:e.id,team:value?Number(value):null,run:data.run});
+   };row.append(button);
+  }
+  const cancel=document.createElement('button');cancel.textContent=e.cancelled?'復帰':'取消';
+  cancel.onclick=()=>{if(confirm(e.cancelled?'この記録を復帰しますか？':'この記録を取り消しますか？'))event(e.cancelled?'restore':'undo',{target:e.id,run:data.run})};
+  row.append(cancel);return row;
+ }));
+}
+function movieCovers(movie,time){
+ return Number.isFinite(time)&&Number.isFinite(movie?.start)&&Number.isFinite(movie?.duration)&&movie.duration>0&&time>=movie.start&&time<=movie.start+movie.duration*1000;
+}
+function timelineBounds(data,now){
+ if(!Number.isFinite(data?.zero))return null;
+ const times=[data.zero+1000,...data.rows.map(r=>r.t),...data.judges.map(j=>j.t)];
+ times.push(data.stop??now);
+ return {start:data.zero,end:Math.max(...times)};
+}
+function applyRecordView(){
+ recordView=$('timelineToggle').open?'time':'table';
+ $('raceClock').hidden=recordView==='table';$('recordTable').hidden=false;
+ renderEditableTable();
+}
+$('timelineToggle').open=true;
+$('timelineToggle').ontoggle=()=>{tableFingerprint='';applyRecordView();drawRaceTimeline()};
+function setPlayhead(time,seek=true){
+ if(!Number.isFinite(time))return;
+ playhead=time;
+ if(seek){
+  jump=null;
+  $('video').pause();
+  if(movieCovers(active,time)){
+   if($('video').readyState>=1){$('video').currentTime=(time-active.start)/1000;jump=null}else jump=time;
+  }else{
+   const index=movies.findIndex(m=>movieCovers(m,time));
+   if(index>=0)loadMovie(index,time);
+  }
+ }
+ drawRaceTimeline();syncControls();
+}
+$('raceSeek').oninput=()=>{if(reviewData?.zero!=null)setPlayhead(reviewData.zero+Number($('raceSeek').value)*1000)};
+$('clockZoom').onchange=()=>drawRaceTimeline();
+function adjacentPass(direction){
+ const rows=reviewData?.rows.filter(r=>!r.excluded)??[];
+ const row=direction>0?rows.find(r=>r.t>(playhead??0)+1):rows.findLast(r=>r.t<(playhead??Infinity)-1);
+ if(row)choose(row.id);
+}
+$('prevPass').onclick=()=>adjacentPass(-1);$('nextPass').onclick=()=>adjacentPass(1);
+let clockDragging=false;
+function scrubClock(e){
+ if(!clockView)return;
+ const box=$('ruler').getBoundingClientRect(),width=box.width-76;
+ const fraction=Math.max(0,Math.min(1,(e.clientX-box.left-76)/Math.max(1,width)));
+ setPlayhead(clockView.start+fraction*(clockView.end-clockView.start));
+}
+$('ruler').onpointerdown=e=>{
+ if(e.target.closest('button')||e.button!==0)return;
+ clockDragging=true;$('ruler').setPointerCapture(e.pointerId);scrubClock(e);
+};
+$('ruler').onpointermove=e=>{if(clockDragging)scrubClock(e)};
+$('ruler').onpointerup=$('ruler').onpointercancel=()=>{clockDragging=false};
+window.addEventListener('resize',()=>drawRaceTimeline());
+function drawRaceTimeline(data=reviewData){
+ if(boot.mode!=='review'||!data)return;
+ const bounds=timelineBounds(data,Date.now()+clockOffset);
+ $('raceSeek').disabled=!bounds;
+ $('prevPass').disabled=!data.rows.some(r=>!r.excluded&&r.t<(playhead??0)-1);
+ $('nextPass').disabled=!data.rows.some(r=>!r.excluded&&r.t>(playhead??0)+1);
+ $('nowTime').textContent=fmt(Number.isFinite(playhead)?playhead-data.zero:NaN);
+ if(!bounds){$('clockLanes').replaceChildren();$('axisTicks').replaceChildren();$('nowLine').hidden=true;clockView=null;renderNearbyVideos();renderEditableTable(data);return}
+ if(!Number.isFinite(playhead))playhead=bounds.start;
+ const end=Math.max(bounds.end,playhead),start=Math.min(bounds.start,playhead);
+ $('raceSeek').min=(start-data.zero)/1000;$('raceSeek').max=(end-data.zero)/1000;
+ $('raceSeek').value=(playhead-data.zero)/1000;
+ const zoom=$('clockZoom').value;
+ const span=zoom==='all'?Math.max(1000,end-start):Math.min(Number(zoom)*1000,end-start);
+ const viewStart=Math.max(start,Math.min(playhead-span/2,end-span));
+ // ドラッグ中に表示範囲が動くと、ポインター位置と時刻がずれるため固定する。
+ if(!clockDragging||!clockView)clockView={start:viewStart,end:viewStart+span};
+ const window=clockView,percent=t=>(t-window.start)/(window.end-window.start)*100;
+ $('axisTicks').replaceChildren(...Array.from({length:5},(_,i)=>{
+  const label=document.createElement('span');label.className='axisTick';
+  label.style.left=(i*25)+'%';if(i===0)label.style.transform='none';if(i===4)label.style.transform='translateX(-100%)';
+  label.textContent=fmt(window.start+(window.end-window.start)*i/4-data.zero).split('.')[0];return label;
+ }));
+ const tracks=[];
+ function lane(label,items,kind=''){
+  const row=document.createElement('div');row.className='timeLane '+kind;
+  const name=document.createElement('span');name.className='laneName';name.textContent=label;
+  const track=document.createElement('div');track.className='laneTrack';let stack=0;const occupied=[];
+  const width=Math.max(250,$('ruler').clientWidth-76);
+  for(const item of items){
+   if(item.end!=null?(item.end<window.start||item.t>window.end):(item.t<window.start||item.t>window.end))continue;
+   let left=Math.max(0,percent(item.t));
+   let level=occupied.findIndex(last=>last<=left);if(level<0)level=occupied.length;
+   const mark=document.createElement('button');mark.type='button';mark.className='timeMark '+item.kind;
+   if(item.id===selected&&item.id)mark.classList.add('selected');
+   mark.textContent=item.label;mark.title=item.title??item.label;
+   mark.setAttribute('aria-label',fmt(item.t-data.zero)+' '+(item.title??item.label));
+   mark.style.top=(5+level*33)+'px';
+   const markWidth=item.end!=null?Math.max(1,Math.min(100,percent(item.end))-left):Math.min(180,Math.max(44,item.label.length*9+14))/width*100;
+   if(item.end==null)left=Math.min(left,Math.max(0,100-markWidth));
+   mark.style.left=left+'%';mark.style.width=Math.min(100-left,markWidth)+'%';
+   occupied[level]=left+markWidth+1;stack=Math.max(stack,level+1);
+   mark.onclick=e=>{e.stopPropagation();item.choose()};track.append(mark);
+  }
+  track.style.height=Math.max(43,stack*33+10)+'px';row.append(name,track);tracks.push(row);
+ }
+ lane('集計',data.rows.map(r=>({t:r.t,id:r.id,kind:'passage',label:(r.team??'?')+(r.excluded?' 除外':r.ambiguous&&!r.confirmed?' ?':''),title:'通過 '+fmt(r.t-data.zero)+' · チーム '+(r.team??'不明'),choose:()=>choose(r.id)})));
+ function group(label,kind){const heading=document.createElement('div');heading.className='laneGroup '+kind;heading.textContent=label;tracks.push(heading)}
+ group('計時','timing');
+ const passageByTap=new Map(data.rows.flatMap(r=>r.taps.map(t=>[t.id,r])));
+ for(const deviceId of data.devices){
+  lane(deviceLabel(deviceId,data),data.history.filter(e=>e.kind==='tap'&&e.device===deviceId).map(t=>{
+   const row=passageByTap.get(t.id);
+   return {t:t.t,id:row?.id,kind:'passage'+(data.excludedRecords.includes(t.id)?' recordIgnored':''),label:fmt(t.t-data.zero),title:'計時 '+deviceLabel(deviceId,data)+' · '+fmt(t.t-data.zero),choose:()=>row?choose(row.id):setPlayhead(t.t)};
+  }),'timing');
+ }
+ group('判別','judging');
+ const judgeIds=[...new Set(data.history.filter(e=>e.kind==='judge').map(e=>e.device))];
+ for(const deviceId of judgeIds){
+  lane(deviceLabel(deviceId,data),data.history.filter(e=>e.kind==='judge'&&e.device===deviceId).map(j=>({t:j.t,kind:'number'+(data.excludedRecords.includes(j.id)?' recordIgnored':''),label:String(j.team??'不明'),title:'判別 '+deviceLabel(deviceId,data)+' · '+(j.team??'不明')+' · '+fmt(j.t-data.zero),choose:()=>setPlayhead(j.t)})),'judging');
+ }
+
+ lane('動画',movies.filter(m=>Number.isFinite(m.start)&&Number.isFinite(m.duration)).map((m)=>({t:m.start,end:m.start+m.duration*1000,kind:'clip',label:m.file.name,title:m.file.name,choose:()=>{
+  const time=movieCovers(m,playhead)?playhead:Math.max(window.start,m.start);
+  playhead=time;loadMovie(movies.indexOf(m),time);drawRaceTimeline();
+ }})));
+ $('clockLanes').replaceChildren(...tracks);
+ $('nowLine').hidden=playhead<window.start||playhead>window.end;
+ $('nowLine').style.left=(76+Math.max(0,$('ruler').clientWidth-76)*Math.max(0,Math.min(1,percent(playhead)/100)))+'px';
+ renderNearbyVideos();renderEditableTable(data);
+}
+function renderNearbyVideos(){$('video').hidden=!active;}
+async function probeMovie(movie){
+ const probe=document.createElement('video');probe.preload='metadata';
+ await new Promise(resolve=>{
+  const timeout=setTimeout(()=>{if(movie.duration===null)movie.error=true;finish()},15000);
+  function finish(){clearTimeout(timeout);probe.onloadedmetadata=probe.onerror=null;probe.removeAttribute('src');probe.load();resolve()}
+  probe.onloadedmetadata=()=>{movie.duration=Number.isFinite(probe.duration)?probe.duration:null;movie.error=movie.duration===null;finish()};
+  probe.onerror=()=>{movie.error=true;finish()};probe.src=movie.url;
+ });
+ drawRaceTimeline();syncControls();
+}
+$('video').ontimeupdate=()=>{
+ if(jump!==null||!Number.isFinite(active?.start)||!movieCovers(active,playhead)){syncControls();return;}
+ playhead=active.start+$('video').currentTime*1000;drawRaceTimeline();syncControls();
+};
+$('video').onseeked=()=> $('video').ontimeupdate();
+async function readMovieDate(file){
+ const type=bytes=>String.fromCharCode(...bytes);
+ const read=async(a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer());
+ let budget=20000;
+ async function atoms(begin,end){
+  const list=[];
+  for(let offset=begin;offset+8<=end&&budget-->0;){
+   const bytes=await read(offset,Math.min(end,offset+16));
+   const v=new DataView(bytes.buffer);let size=v.getUint32(0),header=8;
+   if(size===1){if(bytes.length<16)break;size=Number(v.getBigUint64(8));header=16}
+   if(size===0)size=end-offset;
+   if(!Number.isSafeInteger(size)||size<header||offset+size>end)break;
+   list.push({type:type(bytes.slice(4,8)),begin:offset+header,end:offset+size});
+   offset+=size;
+  }
+  return list;
+ }
+ const parseDate=text=>{
+  const stamp=text.trim().replace(/\0+$/,'');
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/.test(stamp))return null;
+  const time=Date.parse(stamp);return Number.isFinite(time)?time:null;
+ };
+ let headerDate=null,tagDate=null;
+ async function metadata(atom){
+  let children=await atoms(atom.begin+4,atom.end);
+  // 古いQuickTimeのmetaはversion/flagsを持たない場合がある。
+  if(!children.some(a=>a.type==='keys'||a.type==='ilst'))children=await atoms(atom.begin,atom.end);
+  const keys=children.find(a=>a.type==='keys'),names=[];
+  if(keys&&keys.end-keys.begin<=1024*1024){
+   const bytes=await read(keys.begin,keys.end),v=new DataView(bytes.buffer);
+   if(bytes.length>=8){
+    const count=v.getUint32(4);let at=8;
+    for(let i=1;i<=count&&at+8<=bytes.length;i++){
+     const size=v.getUint32(at);if(size<8||at+size>bytes.length)break;
+     names[i]=new TextDecoder().decode(bytes.slice(at+8,at+size));at+=size;
+    }
+   }
+  }
+  const ilst=children.find(a=>a.type==='ilst');if(!ilst)return;
+  for(const item of await atoms(ilst.begin,ilst.end)){
+   const index=[...item.type].reduce((n,c)=>n*256+c.charCodeAt(0),0);
+   if(names[index]!=='com.apple.quicktime.creationdate'&&item.type!=='©day')continue;
+   for(const data of await atoms(item.begin,item.end)){
+    if(data.type!=='data'||data.end-data.begin<8||data.end-data.begin>4096)continue;
+    const bytes=await read(data.begin,data.end),v=new DataView(bytes.buffer);
+    const encoding=v.getUint32(0)&0xffffff;
+    if(encoding!==1&&encoding!==2)continue;
+    const time=parseDate(new TextDecoder(encoding===2?'utf-16be':'utf-8').decode(bytes.slice(8)));
+    if(time!==null)tagDate={time,source:'撮影日時'};
+   }
+  }
+ }
+ async function walk(begin,end,depth=0){
+  if(depth>5)return;
+  for(const atom of await atoms(begin,end)){
+   if(atom.type==='moov'||atom.type==='udta')await walk(atom.begin,atom.end,depth+1);
+   if(atom.type==='meta')await metadata(atom);
+   if(atom.type==='mvhd'){
+    const bytes=await read(atom.begin,Math.min(atom.end,atom.begin+20)),v=new DataView(bytes.buffer);
+    const version=bytes[0];
+    if((version===0&&bytes.length>=8)||(version===1&&bytes.length>=12)){
+     const seconds=version===1?Number(v.getBigUint64(4)):v.getUint32(4);
+     const time=(seconds-2082844800)*1000;
+     if(seconds>0&&time>=Date.UTC(2000,0,1)&&time<=Date.now()+86400000)headerDate={time,source:'動画作成日時（推定）'};
+    }
+   }
+  }
+ }
+ await walk(0,file.size);
+ return tagDate||headerDate;
+}
+function localISO(time){return Number.isFinite(time)?new Date(time-new Date(time).getTimezoneOffset()*60000).toISOString().slice(0,23):''}
+async function addFiles(files){
+ const first=movies.length;
+ for(const file of files){
+  const key=localKey+':video:'+file.name+':'+file.size;
+  const saved=get(key,null);
+  const detected=await readMovieDate(file).catch(()=>null);
+  const start=typeof saved==='number'?saved:saved?.time??detected?.time??null;
+  const source=typeof saved==='number'?'保存済みの補正':saved?.source??detected?.source??'';
+  const movie={file,start,source,key,url:URL.createObjectURL(file),duration:null};
+  movies.push(movie);void probeMovie(movie);
+  $('movie').add(new Option(file.name,movies.length-1));
+ }
+ if(movies.length>first&&!active)loadMovie(first);
+ drawRaceTimeline();
+}
+$('files').onchange=()=>void addFiles($('files').files);
+$('drop').ondragover=e=>e.preventDefault();
+$('drop').ondrop=e=>{e.preventDefault();void addFiles(e.dataTransfer.files)};
+function loadMovie(i,at=null){
+ if(!movies[i])return;
+ active=movies[i];jump=at??active.start;$('video').pause();
+ $('movie').value=i;$('videoStart').value=localISO(active.start);
+ $('videoDateEdit').hidden=true;$('editVideoDate').disabled=false;
+ $('video').src=active.url;updateVideoDate();drawRaceTimeline();syncControls();
+}
+$('movie').onchange=()=>{const m=movies[Number($('movie').value)];loadMovie(Number($('movie').value),movieCovers(m,playhead)?playhead:null)};
+$('video').onloadedmetadata=()=>{
+ if(!active)return;
+ active.duration=Number.isFinite($('video').duration)?$('video').duration:null;active.error=active.duration===null;
+ if(jump!=null&&Number.isFinite(active.start)&&Number.isFinite(active.duration)){
+  $('video').currentTime=Math.min(active.duration,Math.max(0,(jump-active.start)/1000));
+  playhead=active.start+$('video').currentTime*1000;
+ }
+ jump=null;
+ drawRaceTimeline();syncControls();
+};
+$('video').onerror=()=>{if(active){active.error=true;drawRaceTimeline()}$('selected').textContent='動画を再生できません。対応する形式の動画を選択してください。'};
+$('editVideoDate').onclick=()=>{if(!active)return;$('videoStart').value=localISO(active.start);$('videoDateEdit').hidden=false;};
+$('cancelVideoDate').onclick=()=>{$('videoDateEdit').hidden=true;};
+$('videoDateEdit').onsubmit=e=>{
+ e.preventDefault();if(!active)return;
+ const t=Date.parse($('videoStart').value);if(!Number.isFinite(t))return;
+ if(!confirm('この動画の撮影開始時刻を変更しますか？'))return;
+ active.start=t;active.source='手動補正';saveVideoDate();$('videoDateEdit').hidden=true;syncControls();
+};
+function updateVideoDate(){
+ $('videoDateStatus').textContent=Number.isFinite(active?.start)?'撮影開始 '+new Date(active.start).toLocaleString('ja-JP',{hour12:false}):active?'撮影時刻なし':'動画を選択してください';
+ 
+}
+function saveVideoDate(){
+ localStorage.setItem(active.key,JSON.stringify({time:active.start,source:active.source}));
+ $('videoStart').value=localISO(active.start);updateVideoDate();
+ playhead=Number.isFinite(active.start)?active.start+$('video').currentTime*1000:playhead;
+ drawRaceTimeline();
+}
+function choose(id){
+ selected=id;
+ const data=race(),row=data.rows.find(r=>r.id===id);
+ if(!row)return;
+ $('selected').textContent='通過 '+fmt(row.t-data.zero);
+ setPlayhead(row.t);
+ syncControls();render();
+}
+function syncControls(){
+ const data=reviewData??race(),row=data.rows.find(r=>r.id===selected);
+ const elapsed=Number.isFinite(data.zero)&&Number.isFinite(active?.start)?active.start+$('video').currentTime*1000-data.zero:NaN;
+ $('videoPosition').textContent=Number.isFinite(elapsed)?'レース経過 '+elapsedInput(elapsed)+'（'+(elapsed/1000).toFixed(3)+' 秒）':'レース経過 —';
+ $('videoClipPosition').textContent=active?'動画 '+$('video').currentTime.toFixed(3)+' / '+(Number.isFinite(active.duration)?active.duration.toFixed(3):'—')+' 秒':'';
+}
+function download(name,text,type){
+ const url=URL.createObjectURL(new Blob([text],{type}));
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+$('backup').onclick=()=>download('ekiden-events.json',JSON.stringify({format:'ekiden-records',version:1,events:all(),registration,videos:movies.map(m=>({file:m.file.name,size:m.file.size,start:m.start,source:m.source,duration:m.duration}))},null,2),'application/json');
+function elapsedInput(ms){
+ if(!Number.isFinite(ms)||ms<0)return '';
+ const rounded=Math.round(ms);
+ return Math.floor(rounded/60000)+':'+String(Math.floor(rounded/1000)%60).padStart(2,'0')+'.'+String(rounded%1000).padStart(3,'0');
+}
+function parseElapsed(value){
+ const text=value.trim();
+ const match=/^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(text);
+ if(match)return Number(match[1])*60000+Number(match[2])*1000+Number((match[3]??'').padEnd(3,'0'));
+ if(/^\d+(?:\.\d{1,3})?$/.test(text))return Math.round(Number(text)*1000);
+ return null;
+}
+function categoryTitle(){return typeof resultCategory==='string'?resultCategory:(!resultCategory.gender&&!resultCategory.division?'総合':[resultCategory.gender||'男女すべて',resultCategory.division||'全区分'].join('・'));}
+for(const [id,key,values,allLabel] of [['rankGender','gender',['男子','女子'],'男女すべて'],['rankCategories','division',['一般','OP','スポーツ'],'全区分']]){
+ $(id).replaceChildren(...['',...values].map(value=>new Option(value||allLabel,value)));
+ $(id).onchange=()=>{if(typeof resultCategory!=='object')resultCategory={gender:'',division:''};resultCategory={...resultCategory,[key]:$(id).value};renderResults()};
+}
+$('teamRanks').onclick=()=>{resultKind='team';renderResults()};
+$('individualRanks').onclick=()=>{resultKind='individual';renderResults()};
+function rankLabel(row){return row.rank??(['棄権','失格','未出走'].includes(row.status)?row.status:row.rankEligible===false?'参考':'—')}
+function resultTime(ms){if(!Number.isFinite(ms))return '—';return boot.mode==='results'?elapsedInput(ms).split('.')[0]:elapsedInput(ms)}
+function renderResults(){
+ if(!['review','results'].includes(boot.mode))return;
+ $('leaderboard').hidden=false;
+ const result=liveResults;
+ $('printResults').hidden=boot.mode!=='review';
+ $('teamRanks').setAttribute('aria-pressed',String(resultKind==='team'));$('individualRanks').setAttribute('aria-pressed',String(resultKind==='individual'));
+ for(const [id,key] of [['rankGender','gender'],['rankCategories','division']])$(id).value=resultCategory[key]||'';
+ if(!result){$('resultsState').textContent='結果を読み込んでいます。';return}
+ if(boot.mode==='results')document.querySelector('#results h1').textContent=(result.tournament?.name||'学内駅伝')+' 速報・結果';
+ $('tournamentInfo').textContent=boot.mode==='review'?[result.tournament?.name,result.tournament?.date].filter(Boolean).join(' ／ '):'';
+ $('resultsState').textContent=result.stop?'終了':result.run?'競技中':'開始前';
+ $('resultsUpdate').textContent=lastResultUpdate?'更新 '+new Date(lastResultUpdate).toLocaleTimeString('ja-JP',{hour12:false}):'';
+ $('resultsIssues').textContent=result.issues.join(' ／ ');
+ const rows=rankedResults_(result,resultCategory,resultKind);
+ const showCategory=typeof resultCategory==='object'?!(resultCategory.gender&&resultCategory.division):resultCategory==='総合';
+ $('rankTitle').textContent=categoryTitle()+' '+(resultKind==='team'?'チーム':'個人');
+ $('teamResultDetails').hidden=resultKind!=='team';
+ if(resultKind==='team'){
+  table($('rankTable'),['順位','記録','チーム','番号',...(showCategory?['分類']:[]),'通過'],rows.map(r=>({cells:[rankLabel(r),resultTime(r.time),r.name,r.number,...(showCategory?[r.category]:[]),r.status&&r.status!=='通常'?r.status:r.rankEligible===false?'参考':r.complete?'完走':result.stop?(r.count?'未完走':'未出走'):r.count?r.count+'/5':'未出走']})));
+  table($('teamDetailTable'),['番号','チーム','1走','2走','3走','4走','5走'],rows.map(r=>({cells:[r.number,r.name,...Array.from({length:5},(_,i)=>(r.runners[i]??'未登録')+'\n'+resultTime(r.splits[i]))]})));
+ }else{
+  table($('rankTable'),['順位','記録','氏名','チーム',...(showCategory?['分類']:[]),...(boot.mode==='review'?['状態']:[])],rows.map(r=>({cells:[rankLabel(r),resultTime(r.time),r.name,r.teamName+'（'+r.teamNumber+'）',...(showCategory?[r.category]:[]),...(boot.mode==='review'?[r.status==='失格'||r.status==='未出走'?r.status:r.rankEligible===false?'参考':r.confirmed?'確認済み':'暫定']:[])]})));
+ }
+ if(!rows.length){const body=document.createElement('caption');body.textContent='この分類の記録はまだありません。';$('rankTable').append(body)}
+}
+
+function markAdminDirty(){adminDirty=true;$('adminMessage').textContent='未保存の変更があります。';}
+function renderAdminTable(){
+ const headers=['No.ｶｰﾄﾞ','チーム名','1区','2区','3区','4区','5区','チーム性別','状態',''];
+ const head=document.createElement('thead'),tr=document.createElement('tr');
+ headers.forEach(text=>{const th=document.createElement('th');th.textContent=text;tr.append(th)});head.append(tr);
+ const body=document.createElement('tbody');
+ for(const row of adminDraft){
+  const tr=document.createElement('tr');
+  const field=(value,change,type='text')=>{
+   const td=document.createElement('td'),input=document.createElement('input');input.type=type;input.value=value;input.disabled=adminSaving;
+   if(type==='number'){input.min=1;input.max=999;input.step=1}else input.maxLength=80;
+   input.oninput=()=>{change(input.value);markAdminDirty()};td.append(input);tr.append(td);
+  };
+  field(row.number,value=>row.number=value,'number');field(row.name,value=>row.name=value);
+  row.names.forEach((name,i)=>field(name,value=>row.names[i]=value));
+  const choice=(value,options,change)=>{const td=document.createElement('td'),select=document.createElement('select');select.replaceChildren(...options.map(([value,text])=>new Option(text,value)));select.value=value;select.disabled=adminSaving;select.onchange=()=>{change(select.value);markAdminDirty()};td.append(select);tr.append(td)};
+  choice(row.gender||'',[['','自動'],['男子','男子'],['女子','女子']],value=>row.gender=value);
+  choice(row.status||'通常',['通常','棄権','失格','未出走'].map(s=>[s,s]),value=>row.status=value);
+  const td=document.createElement('td'),remove=document.createElement('button');remove.type='button';remove.textContent='削除';remove.disabled=adminSaving;
+  remove.onclick=()=>{if(!confirm('このチームを登録表から削除しますか？'))return;adminDraft=adminDraft.filter(r=>r!==row);markAdminDirty();renderAdminTable()};td.append(remove);tr.append(td);body.append(tr);
+ }
+ $('adminTable').replaceChildren(head,body);$('adminCount').textContent=adminDraft.length+'チーム';
+}
+function applyAdministration(data){
+ registration=data;adminRevision=data.revision;adminDraft=data.rows.map(row=>({...row,names:[...row.names]}));adminDirty=false;
+ $('tournamentName').value=data.config.name;$('tournamentDate').value=data.config.date;$('lapDistance').value=data.config.distance||'';$('opRanked').checked=data.config.opRanked;
+ $('divisionBands').value=data.config.bands.map(b=>[b.min,b.max,b.division].join('\t')).join('\n');
+ $('saveAdmin').disabled=false;renderAdminTable();$('adminMessage').textContent=data.errors?.join(' ／ ')||'読み込みました。';
+}
+async function loadAdmin(){
+ if(adminSaving)return;
+ try{const data=await rpc('readAdministration');applyAdministration(data);$('status').textContent='接続済み';}
+ catch(error){$('adminMessage').textContent=error.message??String(error);$('status').textContent='読込失敗';}
+}
+$('reloadAdmin').onclick=()=>{if(!adminDirty||confirm('未保存の変更を破棄して再読み込みしますか？'))void loadAdmin()};
+$('addTeam').onclick=()=>{if(adminSaving)return;adminDraft.push({number:'',name:'',names:Array(5).fill(''),gender:'',status:'通常'});markAdminDirty();renderAdminTable()};
+function parseRosterPaste(text){
+ const lines=text.replace(/\r/g,'').split('\n').filter(line=>line.trim());
+ if(lines.length&&/^(No[.．]?\s*[ｶｰﾄﾞカード]*|番号)\t/i.test(lines[0]))lines.shift();
+ return lines.map((line,i)=>{
+  const cells=line.split('\t').map(v=>v.trim());if(cells.length!==7)throw Error((i+1)+'行目：7列で貼り付けてください。');
+  return {number:cells[0],name:cells[1],names:cells.slice(2),gender:'',status:'通常'};
+ });
+}
+$('applyPaste').onclick=()=>{
+ if(adminSaving)return;
+ try{
+  const rows=parseRosterPaste($('rosterPaste').value);if(!rows.length)throw Error('名簿を貼り付けてください。');
+  if(adminDraft.length&&!confirm('現在の登録表を貼り付け内容で置き換えますか？ まだ保存はされません。'))return;
+  adminDraft=rows;markAdminDirty();renderAdminTable();
+ }catch(error){$('adminMessage').textContent=error.message;}
+};
+for(const id of ['tournamentName','tournamentDate','lapDistance','opRanked','divisionBands'])$(id).oninput=markAdminDirty;
+$('tournamentForm').onsubmit=e=>e.preventDefault();
+$('saveAdmin').onclick=async()=>{
+ if(adminSaving||adminRevision===null)return;
+ try{
+  const bands=$('divisionBands').value.replace(/\r/g,'').split('\n').filter(line=>line.trim()).map((line,i)=>{const values=line.trim().split(/[\t ,]+/);if(values.length!==3)throw Error('番号帯 '+(i+1)+'行目：開始・終了・区分を入力してください。');return {min:Number(values[0]),max:Number(values[1]),division:values[2]}});
+  const payload={revision:adminRevision,config:{name:$('tournamentName').value,date:$('tournamentDate').value,distance:$('lapDistance').value,opRanked:$('opRanked').checked,bands},rows:adminDraft};
+  const snapshot=JSON.parse(JSON.stringify(payload));
+  adminSaving=true;for(const id of ['tournamentName','tournamentDate','lapDistance','opRanked','divisionBands'])$(id).disabled=true;$('saveAdmin').disabled=true;$('addTeam').disabled=true;$('applyPaste').disabled=true;renderAdminTable();$('adminMessage').textContent='保存中…';
+  const data=await rpc('saveAdministration',snapshot);adminSaving=false;applyAdministration(data);$('adminMessage').textContent='保存しました。各画面に自動反映されます。';
+ }catch(error){$('adminMessage').textContent=error.message??String(error);}
+ finally{adminSaving=false;for(const id of ['tournamentName','tournamentDate','lapDistance','opRanked','divisionBands'])$(id).disabled=false;$('saveAdmin').disabled=false;$('addTeam').disabled=false;$('applyPaste').disabled=false;renderAdminTable();}
+};
+function preparePrint(){
+ if(!liveResults)return false;
+ const result=liveResults,rows=rankedResults_(result,resultCategory,resultKind),area=$('printArea');area.replaceChildren();
+ const sheet=document.createElement('table');sheet.className='excelRecord';area.append(sheet);
+ const columns=resultKind==='team'?13:6,colgroup=document.createElement('colgroup');
+ const widths=resultKind==='team'?[5.6,12.6,10.6,...Array.from({length:5},()=>[3.6,7.6]).flat()]:[6,20,22,12,20,20];
+ widths.forEach(width=>{const col=document.createElement('col');col.style.width=width/widths.reduce((a,b)=>a+b,0)*100+'%';colgroup.append(col)});sheet.append(colgroup);
+ const head=document.createElement('thead');sheet.append(head);
+ const row=document.createElement('tr');row.className='excelTitle';
+ const title=document.createElement('th');title.colSpan=resultKind==='team'?9:4;title.textContent=(result.tournament?.name||'学内駅伝')+'記録表';row.append(title);
+ const date=document.createElement('th');date.colSpan=resultKind==='team'?4:2;date.textContent='開催日: '+(result.tournament?.date||'—').replace(/-/g,'/');row.append(date);head.append(row);
+ const cell=(row,text,tag='td',span=1)=>{const td=document.createElement(tag);td.textContent=text;if(span>1)td.colSpan=span;row.append(td);return td};
+ if(resultKind==='team'){
+  const upper=document.createElement('tr'),lower=document.createElement('tr');
+  for(const label of ['順位','チーム名','総合タイム']){const th=cell(upper,label,'th');th.rowSpan=2;}
+  for(let i=0;i<5;i++){cell(upper,(i+1)+' 区','th',2);cell(lower,result.tournament?.distance||'1周','th',2)}head.append(upper,lower);
+  const individuals=rankedResults_(result,resultCategory,'individual');
+  const splitRanks=new Map(individuals.map(r=>[r.teamNumber+':'+r.leg,r.rank]));
+  const cumulative=(team,leg)=>team.splits.length>=leg&&team.splits.slice(0,leg).every(Number.isFinite)?team.splits.slice(0,leg).reduce((a,b)=>a+b,0):null;
+  const cumulativeRank=(team,leg)=>{
+   const time=cumulative(team,leg);if(!Number.isFinite(time)||team.rankEligible===false)return null;
+   return 1+rows.filter(other=>other.rankEligible!==false&&Number.isFinite(cumulative(other,leg))&&cumulative(other,leg)<time).length;
+  };
+  for(const team of rows){
+   const block=document.createElement('tbody');block.className='excelTeam';sheet.append(block);
+   const names=document.createElement('tr'),splits=document.createElement('tr'),totals=document.createElement('tr');
+   [team.rank??'—',team.name,team.status==='棄権'?'途中棄権':team.status==='失格'||team.status==='未出走'?team.status:resultTime(team.time)].forEach((value,i)=>{const td=cell(names,value);td.rowSpan=3;td.className=['excelOverallRank','excelTeamName','excelTotal'][i]});
+   for(let i=0;i<5;i++){
+    const runner=result.individuals.find(r=>r.teamNumber===team.number&&r.leg===i+1);
+    const registered=result.teams.find(t=>t.number===team.number);
+    const gender=runner?.gender??registered?.runnerGenders?.[i];
+    cell(names,(team.runners[i]||'—')+(gender==='女子'?'●':''),'td',2).className='excelRunner';
+    const rank=splitRanks.get(team.number+':'+(i+1));cell(splits,rank!=null?'('+rank+')':'').className='excelLegRank';cell(splits,resultTime(team.splits[i])).className='excelLegTime';
+    const cr=cumulativeRank(team,i+1);cell(totals,cr!=null?'('+cr+')':'').className='excelLegRank';cell(totals,resultTime(cumulative(team,i+1))).className='excelLegTime';
+   }
+   block.append(names,splits,totals);
+  }
+ }else{
+  const labels=document.createElement('tr');['順位','氏名','チーム名','No.ｶｰﾄﾞ','分類','個人タイム'].forEach(text=>cell(labels,text,'th'));head.append(labels);
+  const body=document.createElement('tbody');sheet.append(body);for(const runner of rows){const tr=document.createElement('tr');[rankLabel(runner),runner.name+(runner.gender==='女子'?'●':''),runner.teamName,runner.teamNumber,runner.category,resultTime(runner.time)].forEach(value=>cell(tr,value));body.append(tr)}
+ }
+ const meta=document.createElement('p');meta.className='excelFootnote';meta.textContent=categoryTitle()+' ／ '+(resultKind==='team'?'中段：個人順位・個人タイム　下段：累計順位・累計タイム':'個人は全区間共通の順位')+' ／ '+(result.stop?'終了時点':'競技途中')+(lastResultUpdate?' ／ 更新 '+new Date(lastResultUpdate).toLocaleTimeString('ja-JP',{hour12:false}):'');area.append(meta);
+ if(result.issues.length){const note=document.createElement('p');note.className='excelFootnote';note.textContent='確認事項：'+result.issues.join(' ／ ');area.append(note);}
+ return true;
+}
+$('printResults').onclick=()=>{if(preparePrint())window.print()};
+
+if(boot.mode==='results'){document.querySelector('header').hidden=true;$('resultsState').hidden=true;$('resultsIssues').hidden=true;}
+$(boot.mode).hidden=false;
+if(boot.mode==='admin')void loadAdmin();else{render();void sync();}
+setInterval(sync,boot.mode==='results'?5000:3000);
+if(boot.mode==='stopwatch')setInterval(renderStopwatch,100);
+window.addEventListener('online',sync);
+</script></body></html>

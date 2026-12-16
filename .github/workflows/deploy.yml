@@ -1,0 +1,43 @@
+name: Deploy approved main commit to existing GAS
+on:
+  workflow_dispatch:
+    inputs:
+      approved_commit:
+        description: 'Reviewed full 40-character main commit SHA'
+        required: true
+        type: string
+      confirm:
+        description: 'Type DEPLOY to update the existing production deployment'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: production-gas
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run security:scan
+      - name: Update existing deployment (never create a new URL)
+        run: npm run gas:deploy
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+          GAS_DEPLOYMENT_ID: ${{ secrets.GAS_DEPLOYMENT_ID }}
+          CLASP_AUTH_JSON: ${{ secrets.CLASP_AUTH_JSON }}
+          APPROVED_COMMIT: ${{ inputs.approved_commit }}
+          DEPLOY_CONFIRM: ${{ inputs.confirm }}

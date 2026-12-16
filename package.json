@@ -1,0 +1,23 @@
+{
+  "name": "ekiden-gas",
+  "version": "0.1.0",
+  "description": "Google Apps Script ekiden timing and results",
+  "directories": {
+    "doc": "docs",
+    "example": "examples",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node scripts/test.cjs",
+    "security:scan": "node scripts/security-scan.cjs",
+    "gas:deploy": "node scripts/deploy.cjs",
+    "clasp": "clasp"
+  },
+  "keywords": [],
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "@google/clasp": "3.4.1"
+  },
+  "private": true
+}

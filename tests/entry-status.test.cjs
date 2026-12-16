@@ -1,0 +1,8 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');const c=vm.createContext({Date});vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../Code.gs'),'utf8'),c);
+const teams=['通常','棄権','失格','未出走'].map((status,i)=>({number:i+1,name:status,gender:'男子',division:'一般',status,runners:Array.from({length:5},(_,j)=>({name:'走者'+j,gender:'男子',division:'一般'}))}));
+const log=[{id:'run',kind:'start',t:1000,roster:teams},...teams.flatMap(t=>Array.from({length:5},(_,i)=>({id:t.number+'-'+i,kind:'extra',team:t.number,run:'run',t:1000+(i+1)*10000+t.number,confirmed:true}))),{kind:'end',run:'run',t:100000}];
+const result=c.resultsData_(c.raceData_(log));const ranked=c.rankedResults_(result,'総合','team');assert.equal(ranked[0].rank,1);assert.equal(ranked.filter(t=>t.rank!==null).length,1);
+const ind=c.rankedResults_(result,'総合','individual');assert.equal(ind.filter(r=>r.status==='棄権'&&r.rank!==null).length,5);assert.equal(ind.filter(r=>['失格','未出走'].includes(r.status)&&r.rank!==null).length,0);
+const op=JSON.parse(JSON.stringify(teams));op[0].division='OP';op[0].runners.forEach(r=>r.division='OP');const ref=c.resultsData_(c.raceData_([{...log[0],roster:op},...log.slice(1)]),{name:'テスト大会',date:'2026-12-19',opRanked:false});assert.equal(ref.teams[0].rankEligible,false);assert.equal(ref.individuals[0].rankEligible,false);assert.equal(ref.tournament.name,'テスト大会');
+assert.equal(c.raceData_([...log,{kind:'next',run:'run'}]).rows.length,0);assert.equal(log.filter(e=>e.kind==='extra').length,20);
+console.log('出場状態/OP: チーム順位・個人順位・参考記録・大会名日付・次レースで原本維持 OK');

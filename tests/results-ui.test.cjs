@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const {createClient}=require('./client-harness.cjs');
+const team={number:1,name:'学内駅伝部',gender:'女子',division:'一般',runners:Array.from({length:5},(_,i)=>({name:'走者'+(i+1),gender:'女子',division:'一般'}))};
+const records=[{kind:'roster',teams:[team]},{kind:'start',id:'run',t:1000,roster:[team]},{kind:'extra',id:'p1',team:1,run:'run',t:11000,confirmed:true},{kind:'extra',id:'p2',team:1,run:'run',t:22000,confirmed:true}];
+(async()=>{
+ const review=createClient({records:[...records]});await review.flush();
+ const {elements:n,run}=review;
+ assert.equal(n.get('rankCategories').children.length,4);assert.equal(n.get('rankGender').children.length,3);
+ assert.equal(n.has('shareUrl'),false);
+ assert.equal(n.get('leaderboard').hidden,false);
+ run("choose('p1');commitCell('p1','t','0:12.500')");await review.flush();
+ assert.equal(run('race().rows[0].t'),13500);
+ assert.equal(run('liveResults.individuals[0].time'),12500);
+ assert.equal(run('liveResults.individuals[1].time'),8500);
+ run("commitCell('p1','t','1:75')");assert.equal(review.alerts.length,1);
+ n.get('individualRanks').onclick();
+ assert.equal(n.get('rankTable').children[1].children.length,2);
+ n.get('rankGender').value='男子';n.get('rankGender').onchange();n.get('rankCategories').value='OP';n.get('rankCategories').onchange();assert.equal(n.get('rankTable').children[1].children.length,0);
+ n.get('rankGender').value='女子';n.get('rankGender').onchange();n.get('rankCategories').value='一般';n.get('rankCategories').onchange();assert.equal(n.get('rankTable').children[1].children.length,2);
+ n.get('backup').onclick();assert.equal(review.downloads.length,1);
+ const saved=JSON.parse(await review.downloads[0].blob.text());assert.ok(saved.events.length);assert.equal(saved.registration.teams[0].name,team.name);
+ // 公開モードも同じ順位。修正操作はキューへ入れられない。
+ const pub=createClient({mode:'results',records:[...records]});await pub.flush();
+ assert.equal(pub.elements.get('results').hidden,false);assert.equal(pub.elements.has('publishResults'),false);
+ assert.ok(pub.intervals.some(i=>i.ms===5000));assert.equal(pub.run("event('edit',{target:'p1',patch:{t:0}})"),false);assert.equal(pub.run('queue.length'),0);
+ pub.elements.get('individualRanks').onclick();assert.equal(pub.elements.get('rankTable').children[1].children.length,2);
+ pub.records.push({kind:'edit',target:'p1',run:'run',patch:{t:13500,confirmed:true}});await pub.run('sync()');
+ assert.equal(pub.run('liveResults.individuals[0].time'),12500);
+ // スプシからの名簿・チーム数・不連続な番号を読み込み、画面に入力欄を置かない。
+ const prep=createClient({mode:'lap',teams:[team,{...team,number:7},{...team,number:30}]});await prep.flush();
+ assert.equal(prep.elements.has('rosterForm'),false);assert.equal(prep.elements.has('teamCount'),false);
+ assert.deepEqual(prep.elements.get('teamGrid').children.map(n=>Number(n.textContent)),[1,7,30]);
+ assert.ok(prep.elements.get('registeredCount').textContent.includes('3チーム'));
+ prep.registration.teams=[team];prep.registration.teamCount=1;await prep.run('sync()');
+ assert.deepEqual(prep.elements.get('teamGrid').children.map(n=>Number(n.textContent)),[1]);
+ const running=createClient({mode:'lap',records:[...records],teams:[{...team,number:7}]});await running.flush();
+ assert.deepEqual(running.elements.get('teamGrid').children.map(n=>Number(n.textContent)),[7],'開始後もスプシの番号に追従');
+ const invalid=createClient({mode:'control'});invalid.registration.errors=['名簿のエラー'];await invalid.flush();
+ assert.equal(invalid.elements.get('action').disabled,true);
+ console.log('画面の模擬操作: 手入力修正・7分類切替・個人CSV・速報更新・公開の書込防止・スプシのチーム数・番号反映・競技中の名簿更新 OK');
+})().catch(error=>{console.error(error);process.exitCode=1});

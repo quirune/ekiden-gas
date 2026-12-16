@@ -1,0 +1,6 @@
+# Require owner review via the main ruleset before merging deployment/security changes.
+/.github/ @quirune
+/scripts/ @quirune
+/package.json @quirune
+/package-lock.json @quirune
+/SECURITY.md @quirune

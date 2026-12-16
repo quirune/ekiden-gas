@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const {createClient}=require('./client-harness.cjs');
+assert.ok(!/\?\?=|&&=|\|\|=/.test(fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8')),'GASの保存時に拒否される論理代入構文を使わない');
+const teams=[1,2].map(number=>({number,name:'チーム'+number,gender:'女子',division:'一般',runners:Array.from({length:5},(_,i)=>({name:'走者'+i,gender:'女子',division:'一般'}))}));
+const start={kind:'start',id:'run',t:1000,roster:teams};
+const records=[start,...Array.from({length:12},(_,i)=>({kind:'extra',id:'p'+i,team:1,run:'run',t:1000+(i+1)*10000,confirmed:true}))];
+(async()=>{
+ const app=createClient({records:[...records]});await app.flush();const {run,elements:n}=app;
+ for(const id of ['memoForm','sendMemo','extra','judgeSource','matchSettings','confirmFrame','editTeam'])assert.equal(n.has(id),false,id+'を撤去');
+ assert.equal(n.get('timeline').children[1].children.length,12);
+ run('setPlayhead(91000)');
+ let ids=n.get('timeline').children[1].children.map(row=>row.dataset.id);assert.ok(ids.includes('p8'));assert.ok(ids.includes('p0'));
+ n.get('timelineToggle').open=false;n.get('timelineToggle').ontoggle();assert.equal(n.get('timeline').children[1].children.length,12);
+ n.get('timelineToggle').open=true;n.get('timelineToggle').ontoggle();assert.equal(n.get('timeline').children[1].children.length,12);
+ run("commitCell('p8','memo','この走者を確認 <script>')");await app.flush();assert.equal(run("race().rows.find(r=>r.id==='p8').memo"),'この走者を確認 <script>');
+ run("commitCell('p8','status','確認')");await app.flush();assert.equal(run("race().rows.find(r=>r.id==='p8').status"),'確認');
+ run("commitCell('p8','status','確定')");await app.flush();assert.equal(run("race().rows.find(r=>r.id==='p8').confirmed"),true);
+ run("commitCell('p8','t','91.250')");await app.flush();assert.equal(run("race().rows.find(r=>r.id==='p8').t"),92250);assert.equal(run("race().rows.find(r=>r.id==='p8').status"),'暫定');
+ run("commitCell('p8','team','2')");await app.flush();assert.equal(run("race().rows.find(r=>r.id==='p8').team"),2);
+ assert.equal(run("commitCell('p8','team','999')"),false);
+ // 入力中は再生・ポーリングで表を作り直さない。
+ let row=n.get('timeline').children[1].children[0],input=row.children[0].children[0];input.onfocus();const previous=n.get('timeline').children;
+ run('setPlayhead(11000)');assert.equal(n.get('timeline').children,previous);
+ input.value='0:15.500';input.onblur();await app.flush();assert.equal(run('cellEditing'),false);
+ // 動画のローカル秒数と、レース全体の経過秒数を両方表示。
+ run("movies=[{file:{name:'a'},url:'a',start:31000,duration:30}];playhead=36000;loadMovie(0,36000)");n.get('video').duration=30;n.get('video').onloadedmetadata();
+ assert.ok(n.get('videoPosition').textContent.includes('35.000 秒'));assert.ok(n.get('videoClipPosition').textContent.includes('5.000 / 30.000'));
+ const lap=createClient({mode:'lap',records:[start],teams});await lap.flush();lap.elements.get('nickname').value='あお';lap.elements.get('profileForm').onsubmit({preventDefault(){}});await lap.flush();assert.ok(lap.elements.get('device').textContent.includes('あお'));
+ console.log('セル編集: 7行追従・全件切替・タイム/チーム/状態/メモ・入力保持・動画経過秒・ハンドルネーム OK');
+ // サーバー検証：集計への訂正は原本を変更せず、判別原本は編集不可。
+ const uuid=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
+ const raw=[{...start,id:uuid(1)}, {id:uuid(2),kind:'tap',device:'a',run:uuid(1),t:11000}, {id:uuid(3),kind:'judge',device:'b',run:uuid(1),t:11000,team:1}];
+ const stored=raw.map(e=>[e.id,JSON.stringify(e)]);
+ const sheet={getLastRow:()=>stored.length+1,getRange:(r,c,n)=>({getValues:()=>stored.slice(r-2,r-2+n).map(v=>[v[1]]),setValues:values=>stored.push(...values)})};
+ const ctx=vm.createContext({Date,SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush(){}},PropertiesService:{getScriptProperties:()=>({getProperty:k=>({book:'x',lap:'lap',review:'review'})[k]})},LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})}});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8'),ctx);
+ const edit={id:uuid(4),kind:'edit',device:'pc',run:uuid(1),target:uuid(2),t:12000,patch:{t:12500,team:2,teamOverride:true,status:'確認',memo:'確認予定'}};
+ ctx.appendEvents('review','review',[edit]);ctx.appendEvents('review','review',[edit]);assert.equal(stored.length,4);assert.equal(JSON.parse(stored[1][1]).t,11000);
+ const state=ctx.raceData_(stored.map(r=>JSON.parse(r[1])));assert.equal(state.rows[0].t,12500);assert.equal(state.rows[0].status,'確認');assert.equal(state.rows[0].memo,'確認予定');
+ assert.throws(()=>ctx.appendEvents('review','review',[{...edit,id:uuid(5),target:uuid(3)}]));
+ assert.throws(()=>ctx.appendEvents('review','review',[{...edit,id:uuid(5),patch:{status:'別の状態'}}]));
+ assert.throws(()=>ctx.appendEvents('lap','lap',[{id:uuid(5),kind:'amend',device:'other',target:uuid(3),team:2,t:12000}]));
+ assert.throws(()=>ctx.appendEvents('review','review',[{...edit,id:uuid(5),kind:'extra'}]));
+ ctx.appendEvents('lap','lap',[{id:uuid(6),kind:'profile',device:'a',nickname:'計時係',t:12000}]);assert.equal(ctx.raceData_(stored.map(r=>JSON.parse(r[1]))).profiles.a,'計時係');
+ const late=ctx.raceData_([...raw,{kind:'edit',run:uuid(1),target:uuid(2),patch:{memo:'保持',status:'確定',t:11000}},{kind:'tap',id:uuid(8),device:'c',run:uuid(1),t:10500}]);
+ assert.equal(late.rows[0].id,uuid(2));assert.equal(late.rows[0].memo,'保持');assert.equal(late.rows[0].t,11000);
+ const ended=[...raw,{kind:'end',run:uuid(1),t:20000},{kind:'publish',run:uuid(1)},{kind:'edit',target:uuid(2),run:uuid(1),patch:{memo:'追記'}}];
+ assert.equal(ctx.raceData_(ended).published,true,'メモだけでは最終結果を解除しない');assert.ok(!JSON.stringify(ctx.resultsData_(ctx.raceData_(ended))).includes('追記'));
+ console.log('サーバー: セル修正の検証・原本不変・他端末の判別修正拒否・削除機能のAPI停止・内部メモ非公開 OK');
+})().catch(error=>{console.error(error);process.exitCode=1});

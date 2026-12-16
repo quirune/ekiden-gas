@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../Index.html'),'utf8');
+const server=fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8');
+const model=vm.runInNewContext(server+'\n({defaultTournament_,validateTournament_,normalizeWebTeams_,webRows_})');
+const injectedCore=vm.runInNewContext(server+'\nbrowserCore_()');
+class Element{
+ constructor(tag='div'){this.tag=tag;this.children=[];this.style={};this.attrs={};this.dataset={};this.value='';this.clientWidth=1000;this.hidden=false;this.currentTime=0;this.duration=8;this.readyState=1;this.classList={add(){},toggle(){}}}
+ append(...nodes){this.children.push(...nodes)}replaceChildren(...nodes){this.children=nodes}setAttribute(k,v){this.attrs[k]=v}removeAttribute(k){delete this.attrs[k]}add(option){this.append(option)}pause(){this.paused=true}load(){}setPointerCapture(){}getBoundingClientRect(){return {left:0,width:this.clientWidth}}reportValidity(){return true}
+}
+function createClient({mode='review',records=[],teams=records.find(e=>e.kind==='start')?.roster??[]}={}){
+ const registration={config:JSON.parse(JSON.stringify(model.defaultTournament_())),revision:0,teams,teamCount:teams.length,errors:[],configured:true};
+ const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Element()]));elements.get('clockZoom').value='all';
+ const storage=new Map(),alerts=[],intervals=[],downloads=[],blobs=new Map();let context;
+ const doc={getElementById:id=>{if(!elements.has(id))throw Error('不明な要素 '+id);return elements.get(id)},createElement:tag=>{const element=new Element(tag);if(tag==='a')element.click=()=>downloads.push({name:element.download,blob:blobs.get(element.href)});return element},querySelector:()=>new Element(),querySelectorAll:()=>[],activeElement:null};
+ context=vm.createContext({console,alert:message=>alerts.push(message),confirm:()=>true,Date,TextDecoder,Uint8Array,DataView,Blob,crypto:require('node:crypto').webcrypto,setTimeout:fn=>{return 1},clearTimeout(){},setInterval(fn,ms){intervals.push({fn,ms})},queueMicrotask,
+ URL:{createObjectURL:blob=>{const id='blob:'+blobs.size;blobs.set(id,blob);return id},revokeObjectURL(){}},document:doc,window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},Option:function(text,value){const node=new Element('option');node.textContent=text;node.value=value;return node},
+ google:{script:{get run(){let success;const rpc={withSuccessHandler(f){success=f;return rpc},withFailureHandler(){return rpc},readState(role,key,cursor){queueMicrotask(()=>success(role==='stopwatch'?{now:Date.now(),clock:{zero:records.slice(records.findLastIndex(e=>e.kind==='next')+1).find(e=>e.kind==='start')?.t??null,stop:records.slice(records.findLastIndex(e=>e.kind==='next')+1).find(e=>e.kind==='end')?.t??null}}:role==='results'?{now:Date.now(),results:context.resultsData_(context.raceData_(records,'',registration.teams,registration.errors),registration.config)}:{now:Date.now(),registration,cursor:records.length,events:records.slice(cursor)}))},appendEvents(role,key,items){records.push(...items);queueMicrotask(()=>success())},readAdministration(){queueMicrotask(()=>success({...registration,rows:JSON.parse(JSON.stringify(model.webRows_(registration.teams)))}))},saveAdministration(role,key,payload){const config=model.validateTournament_(payload.config),teams=model.normalizeWebTeams_(payload.rows,config);Object.assign(registration,{config,teams,teamCount:teams.length,revision:registration.revision+1});queueMicrotask(()=>success({...registration,rows:JSON.parse(JSON.stringify(model.webRows_(teams)))}))},getRoleLinks(){queueMicrotask(()=>success(['開始・終了','計時・判別','集計','登録・大会設定','速報・結果'].map(title=>({title,url:'https://example.test/exec'}))))},getResultsUrl(){queueMicrotask(()=>success('https://example.test/exec?mode=results&key=public-only'))}};return rpc}}}});
+ vm.runInContext(html.match(/<script>([\s\S]*)<\/script>/)[1].replace('<?!= boot ?>',JSON.stringify({mode,key:'test'})).replace('<?!= core ?>',injectedCore),context);
+ return {run:code=>vm.runInContext(code,context),elements,records,registration,alerts,intervals,downloads,flush:()=>new Promise(setImmediate)};
+}
+module.exports={createClient};

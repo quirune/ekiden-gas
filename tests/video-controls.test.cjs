@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict');const {createClient}=require('./client-harness.cjs');
+(async()=>{const app=createClient({records:[{kind:'start',id:'run',t:1000,roster:[]}]});await app.flush();const n=app.elements;
+assert.equal(n.has('openJson'),false);assert.equal(n.has('alignVideo'),false);
+app.run("movies=[{file:{name:'A.mov'},url:'a',start:10000,duration:8,key:'video-test',source:'撮影日時'}];loadMovie(0)");
+assert.equal(n.get('videoDateEdit').hidden,true);n.get('editVideoDate').onclick();assert.equal(n.get('videoDateEdit').hidden,false);
+n.get('videoStart').value='2026-12-10T12:00:00';n.get('cancelVideoDate').onclick();assert.equal(app.run('active.start'),10000);
+n.get('editVideoDate').onclick();n.get('videoStart').value='2026-12-10T12:00:00';app.run('confirm=()=>false');n.get('videoDateEdit').onsubmit({preventDefault(){}});assert.equal(app.run('active.start'),10000);
+app.run('confirm=()=>true');n.get('videoDateEdit').onsubmit({preventDefault(){}});assert.equal(n.get('videoDateEdit').hidden,true);assert.ok(app.run('active.start')>10000);
+assert.ok(n.get('videoDateStatus').textContent.startsWith('撮影開始'));assert.ok(n.get('videoPosition').textContent.startsWith('レース経過'));
+console.log('動画一覧・日時編集の開閉/取消/保存確認・レース時刻表示・ビューア撤去 OK');})().catch(e=>{console.error(e);process.exitCode=1});

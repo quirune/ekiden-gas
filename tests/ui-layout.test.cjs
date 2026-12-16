@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const {createClient}=require('./client-harness.cjs');
+const team={number:1,name:'駅伝チーム',gender:'女子',division:'一般',runners:Array.from({length:5},(_,i)=>({name:'走者'+(i+1),gender:'女子',division:'一般'}))};
+const records=[{kind:'start',id:'run',t:1000,roster:[team]},{kind:'extra',id:'p',team:1,run:'run',t:61000,confirmed:true}];
+const textCells=row=>row.children.map(c=>c.textContent);
+(async()=>{
+ const app=createClient({mode:'results',records});await app.flush();
+ const n=app.elements;
+ assert.deepEqual(textCells(n.get('rankTable').children[0].children[0]),['順位','記録','チーム','番号','分類','通過']);
+ assert.deepEqual(textCells(n.get('rankTable').children[1].children[0]).slice(0,4),[1,'1:00','駅伝チーム',1]);
+ const detail=textCells(n.get('teamDetailTable').children[1].children[0]);
+ assert.equal(detail.length,7);assert.ok(detail[2].includes('走者1'));assert.ok(detail[6].includes('走者5'));
+ n.get('teamResultDetails').open=true;app.run('renderResults()');assert.equal(n.get('teamResultDetails').open,true,'自動更新で詳細を閉じない');
+ n.get('rankGender').value='女子';n.get('rankGender').onchange();n.get('rankCategories').value='一般';n.get('rankCategories').onchange();
+ assert.equal(n.get('rankTable').children[0].children[0].children.length,5,'分類選択中は重複する分類列を省く');
+ n.get('individualRanks').onclick();
+ assert.deepEqual(textCells(n.get('rankTable').children[0].children[0]),['順位','記録','氏名','チーム']);
+ assert.equal(n.get('teamResultDetails').hidden,true);
+ const review=createClient({records});await review.flush();
+ assert.equal(review.elements.has('correctionControls'),false);
+ assert.equal(review.elements.get('video').hidden,true);
+ review.run("choose('p')");assert.equal(review.elements.get('timeline').children[1].children[0].children[0].children[0].dataset.field,'t');
+ console.log('簡潔なUI: 順位・記録の列順、全走者の詳細、分類列、更新時の展開保持、訂正の表示切替 OK');
+})().catch(e=>{console.error(e);process.exitCode=1});
