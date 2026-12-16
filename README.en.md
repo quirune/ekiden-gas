@@ -56,4 +56,4 @@ clasp, OAuth integration and automatic deployment are not used. GitHub Actions r
 
 Read [SECURITY.md](SECURITY.md), [publication audit](docs/PUBLICATION-AUDIT.md) and [AGENTS.md](AGENTS.md). Automated scanning complements manual PII and screenshot review.
 
-[MIT License](LICENSE). Preserve the copyright notice and license text when redistributing. Supplied Excel/VBA, real participant lists and production data are not included. Dependencies retain their own licenses.
+[MIT License](LICENSE). Preserve the copyright notice and license text when redistributing. Dependencies retain their own licenses.
