@@ -1,4 +1,4 @@
-# Require owner review via the main ruleset before merging deployment/security changes.
+# Owner mapping for deployment/security changes; production updates are manual.
 /.github/ @quirune
 /scripts/ @quirune
 /package.json @quirune

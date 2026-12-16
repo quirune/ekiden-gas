@@ -9,7 +9,6 @@
 - Public results and the race clock must remain read-only and must not return administrative role keys, private notes or raw event logs.
 - Filters are two independent axes: gender and division. Do not replace them with six fixed combined tabs.
 - Keep large mobile buttons and the white/#1c3177/#7f96c2 palette. Preserve the Excel-like print layout.
-- Production deployment is workflow_dispatch only on main, with exact commit confirmation and protected production environment. Never add pull_request_target, automatic production push triggers, arbitrary-ref execution with production secrets, create-deployment or a reset/setup function to the deployment script.
-- Preserve the current remote manifest, existing deployment ID/URL and script properties. Unexpected remote files or unpublished changes must block deployment. Do not use clasp pull in this working tree; inspect in an ignored/private temporary copy.
+- GAS updates are manual through the existing editor/deployment. There is no clasp integration or production workflow. Do not reintroduce automatic deployment or credentials without an explicit user request. Preserve the existing deployment URL, Sheets, and Script Properties.
 - Do not publish, force-push, rotate keys, rewrite history or change production data as an incidental step. Report any verified leak privately by location, not secret value.
 - Explain changes and remaining limits in concise Japanese to the maintainer. Do not claim live GAS or multi-phone testing when only local mocks ran.
