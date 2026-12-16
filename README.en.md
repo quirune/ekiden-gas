@@ -4,7 +4,7 @@
 
 A Google Apps Script application for a five-runner relay on a shared loop course. Phones record passage times and team numbers; Sheets stores the event log; a PC reviews local camera footage and publishes results. No dedicated venue Wi-Fi or permanent PC is required.
 
-**Public source release:** production linking, environment secrets and real-device verification are not complete; production deployment remains disabled. This repository must never contain participant data, private event exports, role keys, production URLs, spreadsheet IDs or GAS project/deployment IDs. The source is available under the MIT License.
+**Public source release:** GAS updates are performed manually. There is no automatic production deployment. This repository must never contain participant data, private event exports, role keys, production URLs, spreadsheet IDs or GAS project/deployment IDs. The source is available under the MIT License.
 
 ## Screenshots
 
@@ -27,7 +27,7 @@ All screenshots use fictional demo participants and records, without production 
 ## Install
 
 1. Create an empty Google Sheet and open Extensions → Apps Script.
-2. Copy `Code.gs` and `Index.html` (named `Index` in GAS). Enable V8. See the example manifest in `examples/` for a new project.
+2. Copy `Code.gs` and `Index.html` (named `Index` in GAS). Enable V8.
 3. Reload the Sheet. Run the Ekiden menu's tournament setup and authorize it. This creates and protects storage sheets.
 4. Deploy as a web app executing as yourself; choose access appropriate for your event's users.
 5. Register the working `/exec` URL through the Sheet menu, then obtain separate role URLs.
@@ -46,13 +46,11 @@ npm test
 npm run security:scan
 ```
 
-Only `Code.gs`, `Index.html` and the private local manifest are uploaded to GAS. Tests, screenshots, documentation and credentials are excluded.
+## Updating GAS
 
-## Deployment
+Review changes on GitHub, copy `Code.gs` and `Index.html` into the existing GAS editor, then update the existing deployment to a new version. This preserves the public URL. Do not recreate the deployment or delete the event log.
 
-See [deployment setup](docs/DEPLOYMENT.md). Production deployment is manually dispatched on `main`, requires an exact reviewed commit SHA and `DEPLOY`, and uses protected `production` Environment Secrets. Pull requests and pushes cannot deploy. Existing deployment IDs are updated rather than replaced, preserving the public URL. Deployment does not modify Sheets or script properties.
-
-The runner preserves the live manifest and refuses unexpected remote files or unpublished edits. A Google OAuth bootstrap is required once; subsequent GitHub-hosted runs do not require a running Mac. Credential expiry/revocation still requires reauthorization. Access from ChatGPT depends on the connected GitHub integration and its permissions; publishing a repository alone does not enable unattended deployment.
+clasp, OAuth integration and automatic deployment are not used. GitHub Actions runs tests and a secret scan only. Main requires a pull request and passing CI. See [manual deployment instructions](docs/DEPLOYMENT.md). Code can be edited on GitHub without a running Mac; copying changes into GAS remains a manual browser operation.
 
 ## Security and license
 

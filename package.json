@@ -9,15 +9,10 @@
   },
   "scripts": {
     "test": "node scripts/test.cjs",
-    "security:scan": "node scripts/security-scan.cjs",
-    "gas:deploy": "node scripts/deploy.cjs",
-    "clasp": "clasp"
+    "security:scan": "node scripts/security-scan.cjs"
   },
   "keywords": [],
   "license": "MIT",
   "type": "commonjs",
-  "devDependencies": {
-    "@google/clasp": "3.4.1"
-  },
   "private": true
 }

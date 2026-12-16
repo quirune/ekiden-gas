@@ -4,7 +4,7 @@
 
 同じ周回コースを5人でつなぐ駅伝の、スマホ計時・判別・動画照合・順位表示をGoogle Apps ScriptとGoogleスプレッドシートで行うアプリです。会場専用Wi-Fiや常設PCを必要としません。
 
-> MITライセンスの公開ソースです。テスト・機密情報検査済み。本番接続・GitHub Secrets・実機検証は別途必要で、本番デプロイは無効です。実名、実記録、本番URLやIDはこのリポジトリに入れません。
+> MITライセンスの公開ソースです。テスト・機密情報検査済み。GASへの反映は手動で行います。GitHubから本番へ自動反映する処理はありません。実名、実記録、本番URLやIDはこのリポジトリに入れません。
 
 ## 画面
 
@@ -27,7 +27,7 @@
 ## 導入
 
 1. Googleスプレッドシートを大会用に新規作成し、「拡張機能 → Apps Script」を開きます。
-2. `Code.gs` とHTMLファイル `Index` にソースを保存します。V8を使います。初めて導入する場合のマニフェスト例は [examples/appsscript.example.json](examples/appsscript.example.json) です。
+2. `Code.gs` とHTMLファイル `Index` にソースを保存します。V8を使います。
 3. スプシを再読込し、「駅伝計時 → 大会を初期設定」を実行、Googleの権限確認を行います。シート保護も設定されます。
 4. ウェブアプリを「自分として実行」で公開します。アクセス範囲は利用者のアカウント条件に合わせて設定してください。
 5. 「公開URLを設定」に実際の `/exec` URLを登録。「係別URLを表示」から各係のURLを取得します。
@@ -46,13 +46,11 @@ npm test
 npm run security:scan
 ```
 
-GASへの送信対象は `Code.gs`・`Index.html`・ローカルの `appsscript.json` のみです。テスト、画像、README、認証設定は `.claspignore` で除外します。
+## GASへの反映
 
-## clasp / GitHub Actions
+GitHub上で変更を確認し、`Code.gs` と `Index.html` の内容を既存のGASプロジェクトへ保存します。「デプロイを管理 → 編集 → 新バージョン」で既存デプロイを更新すると、公開URLを維持できます。新規デプロイの作り直しや記録ログの削除は不要です。
 
-[接続・手動デプロイ手順](docs/DEPLOYMENT.md) に従ってください。本番IDやOAuth情報はGitHubの `production` Environment Secretsにのみ設定します。ワークフローは **main上の手動実行のみ**、明示したコミットSHAと `DEPLOY` の確認が必要です。PRやpushから本番へ自動反映しません。
-
-既存GASのマニフェスト・ファイル構成・デプロイを読み取り確認し、非公開編集がある場合は停止します。既存デプロイIDの更新により公開URLを維持します。スプシとスクリプトプロパティはデプロイ処理から変更しません。
+clasp・Google OAuth連携・自動デプロイは現在使用しません。GitHub Actionsはテストと機密情報検査のみです。mainはPRとCIを必須にしています。詳しくは [手動反映の手順](docs/DEPLOYMENT.md) を参照してください。
 
 ## 公開前の確認
 
