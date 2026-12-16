@@ -17,7 +17,7 @@
 
 ## Publication decision
 
-**現時点：公開保留。** ソースの検査結果だけで本番接続済みや公開承認済みとは扱いません。MITライセンスの権利者・採用承認、接続対象の照合、OAuthとEnvironment Secrets、保護ルール、テスト用GASでの試験が残っています。ソースのみを先に公開する場合でも、権利確認と最終画像／履歴検査は必要です。
+**ソース公開可、本番接続は保留。** 利用者がMIT採用と公開準備の継続を承認。自動検査・全ローカルGit blob検査・合成画像の目視を再確認し、実データ・秘密情報を含まないソースを公開します。依存関係の指摘は下記の範囲で評価し、未解決事項として明示します。OAuth認証・本番IDの照合・Secrets登録・テスト用GASの検証は未完了で、本番デプロイは有効にしません。
 
 Repository preparation and local tests are separate from production verification. No live deployment has been performed; do not claim that the current public URL has been tested after a GitHub deployment.
 
@@ -35,3 +35,7 @@ Repository preparation and local tests are separate from production verification
 ## GitHub staging
 
 非公開の `quirune/ekiden-gas` に初回コミットを保存しました。元フォルダには履歴がなかったため、新規履歴から開始しています。`PRODUCTION_DEPLOY_ENABLED=false`、Actions既定権限はread、Secretsは未登録です。現在のプランではprivateリポジトリのEnvironment必須承認者はHTTP 422、mainブランチ保護はHTTP 403で設定できませんでした。Public化後に保護を設定してから有効化してください。保護設定済みとは扱いません。
+
+## Dependency risk assessment for source publication
+
+公式claspの固定バージョンは再確認時も3.4.1です。npm監査のhigh 2件・moderate 6件は開発用依存関係に限定され、GASへ配布されるCode.gs/Index.htmlには入りません。公開CIに本番Secretsはなく、外部入力を受けるclasp MCP/サーバーは起動しません。デプロイ用ディレクトリとglob対象は固定、依存関係のライフサイクルスクリプトも実行しません。この範囲でソース公開自体は妨げないと評価しますが、脆弱性が解消したとは扱いません。本番有効化前に修正版または実際の対象経路での影響評価を再確認してください。

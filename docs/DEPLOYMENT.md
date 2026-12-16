@@ -20,7 +20,7 @@ No setupTournament or data migration function is called by the workflow. A sourc
 
 The staging repository is private. On the current account plan, GitHub rejects required environment reviewers and branch protection for private repositories. Keep deployment disabled and store no production secrets there. After an approved Public transition, configure the following before enabling production:
 
-- Branch protection/ruleset on `main`: pull request review and successful CI required; restrict bypass and pushes.
+- Branch protection/ruleset on `main`: pull requests and successful CI required; restrict bypass and pushes. For a sole maintainer, use zero required PR approvals plus CI, and require maintainer approval on the production Environment instead of an impossible second-person approval on their own PR.
 - Environment **production**: selected deployment branch `main` only; a required reviewer. For a single maintainer, allow self-review if otherwise deployment would be impossible. Environment protection is configured in GitHub Settings, not automatically by the YAML.
 - Keep the following secrets **only in production Environment Secrets**:
   - `GAS_SCRIPT_ID`: intended existing project Script ID.

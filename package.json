@@ -14,7 +14,7 @@
     "clasp": "clasp"
   },
   "keywords": [],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
     "@google/clasp": "3.4.1"

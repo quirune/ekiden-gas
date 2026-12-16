@@ -4,7 +4,7 @@
 
 A Google Apps Script application for a five-runner relay on a shared loop course. Phones record passage times and team numbers; Sheets stores the event log; a PC reviews local camera footage and publishes results. No dedicated venue Wi-Fi or permanent PC is required.
 
-**Publication preparation:** production linking, environment secrets and real-device verification are not complete. This repository must never contain participant data, private event exports, role keys, production URLs, spreadsheet IDs or GAS project/deployment IDs. MIT is proposed; permission has not yet been granted under an open-source license.
+**Public source release:** production linking, environment secrets and real-device verification are not complete; production deployment remains disabled. This repository must never contain participant data, private event exports, role keys, production URLs, spreadsheet IDs or GAS project/deployment IDs. The source is available under the MIT License.
 
 ## Screenshots
 
@@ -58,4 +58,4 @@ The runner preserves the live manifest and refuses unexpected remote files or un
 
 Read [SECURITY.md](SECURITY.md), [publication audit](docs/PUBLICATION-AUDIT.md) and [AGENTS.md](AGENTS.md). Automated scanning complements manual PII and screenshot review.
 
-MIT is recommended after ownership approval. Until approved, the package is `UNLICENSED`; see [license proposal](docs/LICENSE-PROPOSAL.md). The supplied Excel/VBA and real participant lists are not included.
+[MIT License](LICENSE). Preserve the copyright notice and license text when redistributing. Supplied Excel/VBA, real participant lists and production data are not included. Dependencies retain their own licenses.
