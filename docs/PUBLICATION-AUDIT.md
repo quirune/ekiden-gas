@@ -31,3 +31,7 @@ Repository preparation and local tests are separate from production verification
 - ソースの秘密パターン検査成功。削除済みの秘密がGit履歴に残るケースも合成データで検出するテストを追加。
 - 秘密情報が未設定のデプロイはネットワーク接続前に停止。
 - アプリ本体Code.gs・Index.htmlは公開準備前と同一。既存GAS・スプシへの更新なし。
+
+## GitHub staging
+
+非公開の `quirune/ekiden-gas` に初回コミットを保存しました。元フォルダには履歴がなかったため、新規履歴から開始しています。`PRODUCTION_DEPLOY_ENABLED=false`、Actions既定権限はread、Secretsは未登録です。現在のプランではprivateリポジトリのEnvironment必須承認者はHTTP 422、mainブランチ保護はHTTP 403で設定できませんでした。Public化後に保護を設定してから有効化してください。保護設定済みとは扱いません。

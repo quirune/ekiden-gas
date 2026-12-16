@@ -18,7 +18,7 @@ No setupTournament or data migration function is called by the workflow. A sourc
 
 ## GitHub configuration
 
-Create the repository privately first. Before making it public, configure:
+The staging repository is private. On the current account plan, GitHub rejects required environment reviewers and branch protection for private repositories. Keep deployment disabled and store no production secrets there. After an approved Public transition, configure the following before enabling production:
 
 - Branch protection/ruleset on `main`: pull request review and successful CI required; restrict bypass and pushes.
 - Environment **production**: selected deployment branch `main` only; a required reviewer. For a single maintainer, allow self-review if otherwise deployment would be impossible. Environment protection is configured in GitHub Settings, not automatically by the YAML.
