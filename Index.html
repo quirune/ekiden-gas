@@ -36,7 +36,7 @@
 <section id="control" hidden><p id="controlRegistration"></p><button id="action" class="primary" disabled>スタート</button></section>
 <section id="lap" hidden><label>係 <select id="role"><option value="tap">計時</option><option value="judge">判別</option></select></label> <strong id="device"></strong><form id="profileForm"><input id="nickname" aria-label="ハンドルネーム" placeholder="ハンドルネーム" maxlength="20"><button>保存</button></form><p id="last"></p><button id="tap" class="primary" disabled>通過</button><div id="judge" hidden><p id="registeredCount">チーム登録を読み込み中</p><div id="teamGrid"></div><button type="button" id="unknown" class="primary">不明</button></div><h2>この端末の記録</h2><div id="historyTools"><span id="historyCount"></span><button id="historyToggle" type="button">すべて表示</button></div><div id="history"></div></section>
 <section id="results" hidden><h1>学内駅伝 速報・結果</h1></section>
-<section id="review" hidden><details id="reviewSettings"><summary>設定・記録</summary><form id="timingTolerance"><label>判別と計時の差 <input id="judgeWindow" type="number" min="0.001" step="0.001" value="10" required> 秒</label><label>計時同士の差 <input id="tapWindow" type="number" min="0.001" step="0.001" value="3" required> 秒</label><button id="applyTapWindow">適用</button></form><p><button id="backup">JSONを保存</button></p></details><details id="timelineToggle" open><summary>タイムライン</summary>
+<section id="review" hidden><details id="reviewSettings"><summary>設定・記録</summary><form id="timingTolerance"><label>同番号をまとめる幅 <input id="judgeGroupWindow" type="number" min="0.001" step="0.001" value="10" required> 秒</label><label>判別平均と計時平均の差 <input id="judgeWindow" type="number" min="0.001" step="0.001" value="10" required> 秒</label><label>計時同士の差 <input id="tapWindow" type="number" min="0.001" step="0.001" value="3" required> 秒</label><button id="applyTapWindow">適用</button></form><p><button id="backup">JSONを保存</button></p></details><details id="timelineToggle" open><summary>タイムライン</summary>
 <div id="raceClock" class="panel"><div id="clockTools"><strong>今ここ <span id="nowTime">—</span></strong><button id="prevPass" type="button">前の通過</button><button id="nextPass" type="button">次の通過</button><label>表示幅 <select id="clockZoom"><option value="60">1分</option><option value="300">5分</option><option value="all" selected>全体</option></select></label></div><input id="raceSeek" type="range" min="0" max="1" step="0.01" value="0" aria-label="今ここ：レース経過秒"><div id="ruler" aria-label="レースの時間軸"><div id="axisTicks"></div><div id="clockLanes"></div><div id="nowLine" class="nowLine" hidden></div></div><p id="clockHint">時間軸をクリック・ドラッグして移動。通過を選ぶと訂正できます。</p></div>
 </details><div id="desk"><div class="panel"><h2 id="tableCaption">現在位置付近</h2><p id="unmatched"></p><div id="recordTable" class="scroll"><table id="timeline"></table></div><p id="cellHelp">セルはEnterまたは欄を離れると保存。原本のチェックでその1件だけ除外・復帰。</p></div><div class="panel"><h2>動画</h2><label id="drop">元動画を選択・ドロップ <input id="files" type="file" accept="video/*,.mov,.mp4" multiple></label><label>動画 <select id="movie" aria-label="動画一覧"></select></label><div><span id="videoDateStatus"></span> <button id="editVideoDate" type="button" disabled>時刻を編集</button></div><form id="videoDateEdit" hidden><label>撮影開始 <input id="videoStart" type="datetime-local" step="0.001" required></label><button type="submit">変更を保存</button><button id="cancelVideoDate" type="button">キャンセル</button></form><video id="video" controls playsinline></video><p id="videoPosition"></p><p id="videoClipPosition"></p><p id="selected"></p></div></div></section>
 <section id="leaderboard" class="panel" hidden><div id="resultsMeta"><div id="resultsState"></div><p id="resultsUpdate"></p></div><p id="resultsIssues"></p><p id="tournamentInfo"></p><button id="printResults" type="button" hidden>成績表を印刷</button><div id="rankKind" class="rankTabs" role="group" aria-label="順位の種類"><button id="teamRanks" aria-pressed="true">チーム</button><button id="individualRanks" aria-pressed="false">個人</button></div><div id="rankFilters"><label>男女 <select id="rankGender" aria-label="男女で絞り込み"></select></label><label>区分 <select id="rankCategories" aria-label="区分で絞り込み"></select></label></div><h2 id="rankTitle"></h2><div class="scroll"><table id="rankTable"></table></div><details id="teamResultDetails"><summary>走者・周回記録</summary><div class="scroll"><table id="teamDetailTable"></table></div></details></section></main><section id="printArea"></section><script>
@@ -137,9 +137,9 @@ function commitCell(id,field,value){
 function unplacedJudgeRows(data){
  const groups=[];
  for(const entry of [...data.unplacedJudges].sort((a,b)=>a.t-b.t)){
-  let group=entry.team==null?null:groups.find(g=>g.team===entry.team&&entry.t-g.t<=data.windowMs&&(!g.judgeRecords[entry.device]||data.excludedRecords.includes(entry.id)||g.judgeRecords[entry.device].every(r=>data.excludedRecords.includes(r.id))));
-  if(!group){group={id:'judgeOnly:'+entry.id,kind:'judgeOnly',team:entry.team,t:entry.t,taps:[],judgeRecords:{}};groups.push(group)}
-  if(!group.judgeRecords[entry.device])group.judgeRecords[entry.device]=[];group.judgeRecords[entry.device].push(entry);
+  let group=entry.team==null?null:groups.find(g=>g.team===entry.team&&entry.t-g.firstTime<=data.judgeGroupWindowMs);
+  if(!group){group={id:'judgeOnly:'+entry.id,kind:'judgeOnly',team:entry.team,t:entry.t,firstTime:entry.t,taps:[],judgeRecords:{}};groups.push(group)}
+  if(!group.judgeRecords[entry.device])group.judgeRecords[entry.device]=[];group.judgeRecords[entry.device].push(entry);const active=Object.values(group.judgeRecords).flat().filter(e=>!data.excludedRecords.includes(e.id));if(active.length)group.t=active.reduce((n,e)=>n+e.t,0)/active.length;
  }
  return groups;
 }
@@ -235,6 +235,7 @@ function render(){
   liveResults=resultsData_(data,registration.config);renderResults();
   if(clockRun!==data.run){clockRun=data.run;playhead=data.zero??null;selected=null;$('video').pause()}
   if(document.activeElement!==$('tapWindow'))$('tapWindow').value=data.tapWindowMs/1000;
+  if(document.activeElement!==$('judgeGroupWindow'))$('judgeGroupWindow').value=data.judgeGroupWindowMs/1000;
   if(document.activeElement!==$('judgeWindow'))$('judgeWindow').value=data.windowMs/1000;
   $('applyTapWindow').disabled=!ready||!data.run;
   applyRecordView();drawRaceTimeline(data);syncControls();
@@ -272,7 +273,7 @@ function record(kind,team){
 }
 $('tap').onclick=()=>record('tap',null);
 $('unknown').onclick=()=>record('judge',null);
-$('timingTolerance').onsubmit=e=>{e.preventDefault();const ms=Math.round(Number($('tapWindow').value)*1000),judgeWindow=Number($('judgeWindow').value);if(!race().run||!Number.isSafeInteger(ms)||ms<1||!Number.isFinite(judgeWindow)||judgeWindow<=0)return;event('settings',{run:race().run,tapWindowMs:ms,judgeWindow})};
+$('timingTolerance').onsubmit=e=>{e.preventDefault();const ms=Math.round(Number($('tapWindow').value)*1000),judgeWindow=Number($('judgeWindow').value),judgeGroupWindow=Number($('judgeGroupWindow').value);if(!race().run||!Number.isSafeInteger(ms)||ms<1||!Number.isFinite(judgeWindow)||judgeWindow<=0||!Number.isFinite(judgeGroupWindow)||judgeGroupWindow<=0)return;event('settings',{run:race().run,tapWindowMs:ms,judgeWindow,judgeGroupWindow})};
 $('nickname').value=get('ekiden-nickname','');
 $('profileForm').onsubmit=e=>{
  e.preventDefault();const nickname=$('nickname').value.trim();

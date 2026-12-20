@@ -1,23 +1,15 @@
 const assert=require('node:assert/strict'),{createClient}=require('./client-harness.cjs');
 (async()=>{
- const records=[{id:'run',kind:'start',t:0,roster:[]}];
- const raw=(id,device,team,seconds)=>{const e={id,device,team,t:seconds*1000,kind:'judge',run:'run'};records.push(e);return id};
- // Synthetic late/early taps with adjacent runners and duplicate identifications.
- [26.84,37.375,43.78,47.945,53.175,54.262].forEach((seconds,i)=>records.push({id:'p'+i,kind:'tap',device:'clock',t:seconds*1000,run:'run'}));
- raw('a1','a',11,24.188);raw('a2','a',12,38.105);raw('a3','a',13,45.720);raw('a4','a',14,51.672);
- raw('b1','b',11,24.204);raw('b2','b',12,37.493);raw('b3','b',13,47.144);raw('b5','b',15,53.877);
- raw('c1','c',11,26.955);raw('duplicate','c',11,31.834);raw('c2','c',12,36.603);raw('c3','c',13,44.243);raw('c4','c',14,47.720);raw('c5','c',15,51.951);raw('c6','c',16,53.427);
- raw('d1','d',11,36.613);raw('d2','d',12,38.569);raw('d3','d',13,49.101);raw('d5','d',15,53.372);
- for(const target of ['duplicate','a4','b5','d3'])records.push({id:'off-'+target,kind:'recordUse',run:'run',target,included:false});
+ const records=[{id:'run',kind:'start',t:0,roster:[]},{id:'settings',kind:'settings',run:'run',tapWindowMs:300,judgeGroupWindow:1,judgeWindow:0.1},
+ {id:'t1',kind:'tap',device:'timer',t:10000,run:'run'},{id:'t2',kind:'tap',device:'timer',t:10200,run:'run'},
+ {id:'j1',kind:'judge',device:'judge',team:31,t:9800,run:'run'},{id:'j2',kind:'judge',device:'judge',team:31,t:10400,run:'run'}];
  const app=createClient({records});await app.flush();
- assert.deepEqual(Array.from(app.run('race().rows'),r=>r.team),[11,12,13,14,15,16]);
- for(const [id,index] of [['a3',2],['b3',2],['d3',2],['a4',3],['b5',4],['duplicate',0]])assert.equal(app.run(`race().rows.findIndex(r=>Object.values(r.judgeRecords).flat().some(e=>e.id===${JSON.stringify(id)}))`),index);
- assert.equal(app.run('race().unplacedJudges.length'),0);assert.equal(app.run('race().rows[0].judgeRecords.c.length'),2,'除外した重複も同じセルに残す');
- assert.equal(app.run("race().rows[0].judgeTime"),24188,'原本の判別時刻を平均時刻で上書きしない');
- assert.equal(app.run('race().rows[2].t'),43780,'判別によって計時を変更しない');
- const orphan=createClient({records:records.filter(e=>e.kind!=='tap')});await orphan.flush();assert.ok(orphan.run("unplacedJudgeRows(race()).find(r=>r.team===11).judgeRecords.c.some(e=>e.id==='duplicate')"),'計時がない場合も除外重複を同じ表示セルへ戻す');
- // A legacy source selection must not disable agreement from other devices.
- app.records.push({id:'choose-source',kind:'settings',run:'run',judgeDevice:'c'});await app.run('sync()');assert.equal(app.run('race().source'),'c');assert.deepEqual(Array.from(app.run('race().rows'),r=>r.team),[11,12,13,14,15,16]);
- for(const judgeDevice of ['a','b','c','d']){app.records.push({id:'source-'+judgeDevice,kind:'settings',run:'run',judgeDevice});await app.run('sync()');assert.deepEqual(Array.from(app.run('race().rows'),r=>r.team),[11,12,13,14,15,16],judgeDevice+'を基準にしても一致');}
- console.log('判別照合: 多端末の時差・隣接走者・除外原本の同セル復帰・原本時刻/計時保持・明示基準端末 OK');
+ assert.equal(app.run('race().rows.length'),1);assert.equal(app.run('race().rows[0].t'),10100);assert.equal(app.run('race().rows[0].judgeTime'),10100,'判別平均を照合に使う');assert.equal(app.run('race().rows[0].team'),31,'原本同士の差ではなく平均同士の差を使う');assert.equal(app.run('race().rows[0].judgeRecords.judge.length'),2);assert.equal(app.run('race().unplacedJudges.length'),0);
+ app.records.push({id:'off',kind:'recordUse',run:'run',target:'j2',included:false});await app.run('sync()');assert.equal(app.run('race().judges[0].t'),9800);assert.equal(app.run('race().rows[0].team'),null,'除外後の平均が許容差外なら未対応');
+ app.records.push({id:'wider',kind:'settings',run:'run',judgeWindow:1});await app.run('sync()');assert.equal(app.run('race().rows[0].team'),31);
+ const matches=app.run("matchJudges_([{id:'first',t:10000},{id:'second',t:11000}],[{id:'one',t:10600},{id:'two',t:10900}],1000)");assert.equal(matches.get('first').judge.id,'one','近い方に飛ばさず早い順');assert.equal(matches.get('second').judge.id,'two');
+ const skipped=app.run("matchJudges_([{id:'first',t:10000},{id:'second',t:30000}],[{id:'old',t:1000},{id:'one',t:10500},{id:'late',t:50000}],1000)");assert.equal(skipped.get('first').judge.id,'one');assert.equal(skipped.get('second').judge,null);
+ const groups=app.run("raceData_([{id:'r',kind:'start',t:0},{kind:'judge',id:'a',device:'same',team:11,t:10000},{kind:'judge',id:'b',device:'same',team:11,t:20000},{kind:'judge',id:'c',device:'same',team:11,t:20001}])");assert.equal(groups.judges.length,2);assert.equal(groups.judges[0].records.length,2,'境界以内を含む');assert.equal(groups.judges[1].records.length,1,'指定幅を超える同番号は次の候補');
+ const regroup=app.run("raceData_([{id:'r',kind:'start',t:0},{id:'x',kind:'tap',device:'same',t:10000},{id:'y',kind:'tap',device:'same',t:12000},{id:'z',kind:'tap',device:'same',t:14000},{kind:'recordUse',target:'x',included:false,run:'r'}])");assert.equal(regroup.rows.length,1);assert.equal(regroup.rows[0].t,13000,'除外された先頭は有効記録のグループ分割に使わない');
+ console.log('指定秒グループ: 同端末も統合・両平均の許容差・除外再平均・早い順照合・遠い記録のスキップ・境界 OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

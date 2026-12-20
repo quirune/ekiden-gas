@@ -28,8 +28,8 @@ const offset=[start,tap('a','a',10000),tap('b','b',14000)];assert.equal(ctx.race
 data=ctx.raceData_([...offset,{kind:'settings',run:'run',tapWindowMs:5000}]);assert.equal(data.rows.length,1);assert.equal(data.rows[0].t,12000);
 data=ctx.raceData_([...records,{kind:'settings',run:'run',tapWindowMs:100}]);assert.equal(data.rows.length,4);
 assert.equal(ctx.raceData_(records).tapWindowMs,3000);
-// 同一端末の2回をまとめず、既に別チームに訂正した通過もまとめない。
-data=ctx.raceData_([start,tap('a','a',10000),tap('a2','a',11000),tap('b','b',12000),tap('b2','b',13000)]);assert.equal(data.rows.length,2);
+// 同一端末の2回も指定幅以内ならまとめる。
+data=ctx.raceData_([start,tap('a','a',10000),tap('a2','a',11000),tap('b','b',12000),tap('b2','b',13000)]);assert.equal(data.rows.length,1);
 // 記録の除外・復帰で最終確定を解除。
 assert.equal(ctx.raceData_([...records,{kind:'end',run:'run',t:80000},{kind:'publish',run:'run'},use('a1',false,'a1')]).published,false);
 (async()=>{

@@ -13,11 +13,11 @@ const start={id:'run',kind:'start',t:1000};
 const tap=(id,device,t)=>({id,device,t,kind:'tap',run:'run'});
 const judge=(id,team,t)=>({id,team,t,device:'judge',kind:'judge',run:'run'});
 let result=race([start,tap('a1','a',2000),tap('a2','a',2100),tap('b1','b',2200),tap('b2','b',2300)]);
-assert.deepEqual(Array.from(result.rows,r=>Array.from(r.taps,t=>t.id)),[['a1','b1'],['a2','b2']]);
-assert.deepEqual(Array.from(result.rows,r=>r.t),[2100,2200]);
+assert.deepEqual(Array.from(result.rows,r=>Array.from(r.taps,t=>t.id)),[['a1','a2','b1','b2']]);
+assert.deepEqual(Array.from(result.rows,r=>r.t),[2150]);
 result=race([start,tap('a1','a',2000),tap('b1','b',5001)]);
 assert.equal(result.rows.length,2);
-const entries=[start,tap('a1','a',2000),tap('a2','a',4000),judge('j1',1,2100),judge('j2',2,3100),judge('j3',3,4100),{kind:'extra',id:'extra',t:3000,team:2,run:'run'}];
+const entries=[start,{kind:'settings',run:'run',tapWindowMs:500},tap('a1','a',2000),tap('a2','a',4000),judge('j1',1,2100),judge('j2',2,3100),judge('j3',3,4100),{kind:'extra',id:'extra',t:3000,team:2,run:'run'}];
 result=race(entries);
 assert.deepEqual(Array.from(result.rows,r=>r.team),[1,2,3]);
 assert.equal(result.unmatched.length,0);
@@ -53,12 +53,12 @@ console.log('番号入力時刻の保持・旧メモの保存互換・メモ送�
 const missing=[start,tap('p1','a',20000),tap('p2','a',40000),tap('p3','a',60000),judge('n1',1,18000),judge('n3',3,62000)];
 result=race(missing);
 assert.deepEqual(Array.from(result.rows,r=>r.team),[1,null,3]);
-// 一斉通過で誰が抜けたか不明なら割り当てを保留し、後の走者は通常どおり照合。
-const close=[start,tap('p1','a',20000),tap('p2','a',20100),tap('p3','a',60000),judge('n1',1,20050),judge('n3',3,60000)];
+// 一斉通過でも設定幅で分かれた計時へ早い順に割り当てる。
+const close=[start,{kind:'settings',run:'run',tapWindowMs:50},tap('p1','a',20000),tap('p2','a',20100),tap('p3','a',60000),judge('n1',1,20050),judge('n3',3,60000)];
 result=race(close);
-assert.deepEqual(Array.from(result.rows,r=>r.team),[null,null,3]);
-assert.ok(result.rows[0].ambiguous&&result.rows[1].ambiguous);
-assert.equal(result.unmatched[0].id,'n1');
+assert.deepEqual(Array.from(result.rows,r=>r.team),[1,null,3]);
+assert.ok(result.rows.every(r=>!r.ambiguous));
+assert.equal(result.unmatched.length,0);
 // 選択して手動対応すると、その番号を他の行では使わない。
 result=race([...close,{kind:'edit',target:'p2',patch:{judgeId:'n1',teamOverride:false}}]);
 assert.deepEqual(Array.from(result.rows,r=>r.team),[null,1,3]);
@@ -73,4 +73,4 @@ result=race([...missing,{kind:'edit',target:'p2',patch:{t:41000,team:7,confirmed
 assert.equal(result.rows[1].team,7);
 assert.equal(result.rows[1].t,41000);
 assert.equal(result.rows[1].confirmed,true);
-console.log('押し漏れ・一斉通過の保留・後続の復帰・手動対応・時間幅・映像修正: OK');
+console.log('押し漏れ・早い順照合・後続の復帰・手動対応・時間幅・映像修正: OK');

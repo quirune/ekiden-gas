@@ -12,3 +12,5 @@
 - GAS updates are manual through the existing editor/deployment. There is no clasp integration or production workflow. Do not reintroduce automatic deployment or credentials without an explicit user request. Preserve the existing deployment URL, Sheets, and Script Properties.
 - Do not publish, force-push, rotate keys, rewrite history or change production data as an incidental step. Report any verified leak privately by location, not secret value.
 - Explain changes and remaining limits in concise Japanese to the maintainer. Do not claim live GAS or multi-phone testing when only local mocks ran.
+
+- Timing taps within the configured grouping span merge even from the same device. Identifications with the same number merge within their grouping span, regardless of device. Match the two averaged chronological sequences within the independent tolerance; do not add nearest-match optimization, ambiguity holds, or same-device restrictions.
