@@ -133,9 +133,19 @@ function commitCell(id,field,value){
  }else return false;
  return event('edit',{target:id,patch,run:data.run});
 }
+// Unmatched identifications are display-only: never invent a passage time.
+function unplacedJudgeRows(data){
+ const groups=[];
+ for(const entry of [...data.unplacedJudges].sort((a,b)=>a.t-b.t)){
+  let group=entry.team==null?null:groups.find(g=>g.team===entry.team&&entry.t-g.t<=data.windowMs&&!g.judgeRecords[entry.device]);
+  if(!group){group={id:'judgeOnly:'+entry.id,kind:'judgeOnly',team:entry.team,t:entry.t,taps:[],judgeRecords:{}};groups.push(group)}
+  group.judgeRecords[entry.device]=[entry];
+ }
+ return groups;
+}
 function renderEditableTable(data=reviewData){
  if(boot.mode!=='review'||!data||cellEditing)return;
- const displayRows=[...data.rows,...data.unplacedJudges.map(j=>({id:'judgeOnly:'+j.id,kind:'judgeOnly',t:j.t,taps:[],judgeRecords:{[j.device]:[j]}}))].sort((a,b)=>a.t-b.t);
+ const displayRows=[...data.rows,...unplacedJudgeRows(data)].sort((a,b)=>a.t-b.t);
  const near=nearbyPassages(displayRows,playhead??data.zero??0);
  const rows=displayRows;
  const key=JSON.stringify([rows,near.nearest,selected,data.devices,data.judgeDevices,data.profiles,data.excludedRecords,data.tapWindowMs,recordView]);
@@ -176,7 +186,7 @@ function renderEditableTable(data=reviewData){
   const tr=document.createElement('tr');tr.dataset.id=row.id;
   tr.classList.toggle('selected',selected===row.id);tr.classList.toggle('inactive',!!row.inactive);tr.classList.toggle('near-current',near.nearest===row.id);tr.classList.toggle('excluded',!!row.excluded);
   tr.onclick=e=>{if(row.kind!=='judgeOnly'&&!e.target.closest('input,select,textarea,button,label'))choose(row.id)};
-  const cells=row.kind==='judgeOnly'?['—','—','判別のみ',''].map(text=>{const node=document.createElement('span');node.textContent=text;return node}):[editor(row,'t',row.inactive?'':elapsedInput(row.t-data.zero)),editor(row,'team',row.team==null?'':String(row.team)),editor(row,'status',row.status),editor(row,'memo',row.memo)];
+  const cells=row.kind==='judgeOnly'?['—',row.team??'—','判別のみ',''].map(text=>{const node=document.createElement('span');node.textContent=text;return node}):[editor(row,'t',row.inactive?'':elapsedInput(row.t-data.zero)),editor(row,'team',row.team==null?'':String(row.team)),editor(row,'status',row.status),editor(row,'memo',row.memo)];
   cells.forEach((node,i)=>{const td=document.createElement('td');if(i===2)td.className=row.status==='確定'?'state-final':row.status==='確認'?'state-checked':'state-draft';td.append(node);if(i===0&&row.manualTime){const note=document.createElement('small');note.textContent='手入力・確定値';td.append(note)}tr.append(td)});
   function rawCell(records,kind){
    const td=document.createElement('td');td.className='rawCell';
