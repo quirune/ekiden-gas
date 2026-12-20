@@ -18,5 +18,6 @@ const assert=require('node:assert/strict'),{createClient}=require('./client-harn
  const orphan=createClient({records:records.filter(e=>e.kind!=='tap')});await orphan.flush();assert.ok(orphan.run("unplacedJudgeRows(race()).find(r=>r.team===11).judgeRecords.c.some(e=>e.id==='duplicate')"),'計時がない場合も除外重複を同じ表示セルへ戻す');
  // A legacy source selection must not disable agreement from other devices.
  app.records.push({id:'choose-source',kind:'settings',run:'run',judgeDevice:'c'});await app.run('sync()');assert.equal(app.run('race().source'),'c');assert.deepEqual(Array.from(app.run('race().rows'),r=>r.team),[11,12,13,14,15,16]);
+ for(const judgeDevice of ['a','b','c','d']){app.records.push({id:'source-'+judgeDevice,kind:'settings',run:'run',judgeDevice});await app.run('sync()');assert.deepEqual(Array.from(app.run('race().rows'),r=>r.team),[11,12,13,14,15,16],judgeDevice+'を基準にしても一致');}
  console.log('判別照合: 多端末の時差・隣接走者・除外原本の同セル復帰・原本時刻/計時保持・明示基準端末 OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

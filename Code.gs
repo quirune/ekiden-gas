@@ -287,6 +287,13 @@ function raceData_(full,judgeDevice="",sheetRoster=null,registrationErrors=[]){
   if(choices.length===1||(choices.length>1&&Math.abs(centre(choices[0])-entry.t)<Math.abs(centre(choices[1])-entry.t)))choices[0].records.push(entry);
   else clusters.push({records:[entry]});
  }
+ // Bridge a late primary reading only after other devices corroborate it.
+ for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
+  const a=clusters[i].records,b=clusters[j].records;
+  if(a[0].team==null||a[0].team!==b[0].team||a.some(x=>b.some(y=>x.device===y.device)))continue;
+  const times=[...a,...b].map(e=>e.t);
+  if(Math.max(...times)-Math.min(...times)<=windowMs*2&&a.some(x=>b.some(y=>Math.abs(x.t-y.t)<=windowMs))){a.push(...b);clusters.splice(j,1);j=i;}
+ }
  const useConsensus=!chosenDevice||clusters.some(g=>g.records.length>1);
  const matchingJudges=useConsensus?clusters.map(g=>({...g.records[0],t:centre(g),records:g.records})).sort((a,b)=>a.t-b.t):judges;
  const reserved=new Set(candidates.map(g=>edits.get(g.id)?.judgeId).filter(id=>id&&id!=='auto'));
