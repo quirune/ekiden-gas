@@ -143,9 +143,27 @@ function unplacedJudgeRows(data){
  }
  return groups;
 }
+// Folding excluded originals is presentation-only; never mutate race data.
+function displayPassageRows(data){
+ const entries=[...data.rows,...unplacedJudgeRows(data)].sort((a,b)=>a.t-b.t);
+ const display=[];
+ for(const original of entries){
+  const row={...original,taps:[...original.taps],judgeRecords:Object.fromEntries(Object.entries(original.judgeRecords??{}).map(([id,records])=>[id,[...records]]))};
+  const records=[...row.taps,...Object.values(row.judgeRecords).flat()];
+  const excludedOnly=records.length>0&&records.every(e=>data.excludedRecords.includes(e.id))&&(row.kind==='judgeOnly'||(row.inactive&&!row.manualTime&&!row.memo));
+  if(excludedOnly&&display.length){
+   const above=display[display.length-1];above.taps.push(...row.taps);
+   for(const [device,records] of Object.entries(row.judgeRecords)){
+    if(!above.judgeRecords[device])above.judgeRecords[device]=[];
+    above.judgeRecords[device].push(...records);
+   }
+  }else display.push(row);
+ }
+ return display;
+}
 function renderEditableTable(data=reviewData){
  if(boot.mode!=='review'||!data||cellEditing)return;
- const displayRows=[...data.rows,...unplacedJudgeRows(data)].sort((a,b)=>a.t-b.t);
+ const displayRows=displayPassageRows(data);
  const near=nearbyPassages(displayRows,playhead??data.zero??0);
  const rows=displayRows;
  const key=JSON.stringify([rows,near.nearest,selected,data.devices,data.judgeDevices,data.profiles,data.excludedRecords,data.tapWindowMs,recordView]);
