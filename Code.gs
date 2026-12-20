@@ -181,9 +181,9 @@ function appendEvents(mode,key,items) {
 }
 
 // 計時端末・集計画面・速報で同じ規則を使用する。
-function matchJudges_(rows,judges,windowMs){
+function matchJudges_(rows,judges,windowMs,respectTeam=false){
  const n=rows.length,m=judges.length,skip=windowMs/2;
- const cost=(i,j)=>Math.abs(rows[i].t-judges[j].t)<=windowMs?Math.abs(rows[i].t-judges[j].t):Infinity;
+ const cost=(i,j)=>respectTeam&&rows[i].team!=null&&judges[j].team!=null&&rows[i].team!==judges[j].team?Infinity:Math.abs(rows[i].t-judges[j].t)<=windowMs?Math.abs(rows[i].t-judges[j].t):Infinity;
  const forward=Array.from({length:n+1},()=>new Float64Array(m+1).fill(Infinity));
  forward[0][0]=0;
  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
@@ -300,10 +300,10 @@ function raceData_(full,judgeDevice="",sheetRoster=null,registrationErrors=[]){
  for(const row of rows){row.judgeRecords={};row.judges={}}
  for(const device of judgeDevices){
   const entries=historical.filter(e=>e.kind==='judge'&&e.device===device).map(e=>amendments.has(e.id)?{...e,team:amendments.get(e.id)}:e).sort((a,b)=>a.t-b.t);
-  const originalMatches=matchJudges_(rows.map(r=>({id:r.id,t:r.originalTime??r.t})),entries,windowMs);
+  const activeMatches=matchJudges_(rows.filter(r=>!r.inactive&&!r.excluded&&!r.gap),entries.filter(e=>!excludedRecords.has(e.id)),windowMs,true);
   for(const entry of entries){
    const pinned=recordRows.get(entry.id);
-   const row=(!excludedRecords.has(entry.id)?rows.find(r=>r.judgeId===entry.id):null)??rows.find(r=>pinned&&(r.id===pinned||r.taps.some(t=>t.id===pinned)))??rows.find(r=>originalMatches.get(r.id)?.judge?.id===entry.id);
+   const row=excludedRecords.has(entry.id)?rows.find(r=>pinned&&(r.id===pinned||r.taps.some(t=>t.id===pinned))):rows.find(r=>r.judgeId===entry.id)??rows.find(r=>activeMatches.get(r.id)?.judge?.id===entry.id);
    if(!row)continue;
    if(!row.judgeRecords[device])row.judgeRecords[device]=[];
    row.judgeRecords[device].push(entry);row.judges[device]=row.judges[device]??entry;displayedJudges.add(entry.id);
