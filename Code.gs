@@ -229,14 +229,14 @@ function raceData_(full,judgeDevice="",sheetRoster=null,registrationErrors=[]){
  const judgeEntries=historical.filter(e=>e.kind==='judge').map(e=>amendments.has(e.id)?{...e,team:amendments.get(e.id)}:e).sort((a,b)=>a.t-b.t);
  const judges=[];
  for(const entry of judgeEntries.filter(e=>!excludedRecords.has(e.id))){
-  let group=entry.team==null?null:judges.find(g=>g.team===entry.team&&entry.t-g.firstTime<=judgeGroupWindowMs);
+  let group=entry.team==null?null:judges.find(g=>g.team===entry.team&&entry.t-g.firstTime<=judgeGroupWindowMs&&!g.records.some(r=>r.device===entry.device));
   if(!group){group={id:entry.id,team:entry.team,t:entry.t,firstTime:entry.t,records:[]};judges.push(group)}
   group.records.push(entry);group.t=group.records.reduce((n,r)=>n+r.t,0)/group.records.length;
  }
  judges.sort((a,b)=>a.t-b.t);
  const groups=[];
  for(const t of taps){
-  let group=groups.find(g=>t.t-g.taps[0].t<=tapWindowMs);
+  let group=groups.find(g=>t.t-g.taps[0].t<=tapWindowMs&&!g.taps.some(r=>r.device===t.device));
   if(!group){
    group={id:t.id,taps:[]};groups.push(group);
   }
