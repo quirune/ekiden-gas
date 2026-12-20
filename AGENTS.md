@@ -13,4 +13,4 @@
 - Do not publish, force-push, rotate keys, rewrite history or change production data as an incidental step. Report any verified leak privately by location, not secret value.
 - Explain changes and remaining limits in concise Japanese to the maintainer. Do not claim live GAS or multi-phone testing when only local mocks ran.
 
-- Timing taps within the configured grouping span merge even from the same device. Identifications with the same number merge within their grouping span, regardless of device. Match the two averaged chronological sequences within the independent tolerance; do not add nearest-match optimization, ambiguity holds, or same-device restrictions.
+- Each timing/identification group may contain at most one active record per device. Merge eligible records from different devices within the configured span (identifications must share the same number). Excluded records may share a cell but never affect the average. Match the two averaged chronological sequences within the independent tolerance; do not add nearest-match optimization, ambiguity holds.

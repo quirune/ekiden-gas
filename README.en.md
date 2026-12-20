@@ -18,7 +18,7 @@ All screenshots use fictional demo participants and records, without production 
 
 - Shared start/end/next-race controls and a large synchronized race clock
 - Multi-phone timing and identification, unknown runners, undo/restore/amendment and queued retry
-- Configurable grouping windows for identical team IDs and timing taps, regardless of device; chronological matching of their averages within a separate tolerance, with original events retained
+- Configurable grouping windows for identical team IDs and timing taps, with at most one active record per device in each group; chronological matching of their averages within a separate tolerance, with original events retained
 - Browser-local video review; original video is not uploaded to GAS
 - Seven-column roster paste; female markers (black circles or `*`); configurable number ranges
 - Independent gender/division filters, team and individual rankings, DNF/DQ/DNS states
