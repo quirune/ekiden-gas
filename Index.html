@@ -137,9 +137,9 @@ function commitCell(id,field,value){
 function unplacedJudgeRows(data){
  const groups=[];
  for(const entry of [...data.unplacedJudges].sort((a,b)=>a.t-b.t)){
-  let group=entry.team==null?null:groups.find(g=>g.team===entry.team&&entry.t-g.t<=data.windowMs&&!g.judgeRecords[entry.device]);
+  let group=entry.team==null?null:groups.find(g=>g.team===entry.team&&entry.t-g.t<=data.windowMs&&(!g.judgeRecords[entry.device]||data.excludedRecords.includes(entry.id)||g.judgeRecords[entry.device].every(r=>data.excludedRecords.includes(r.id))));
   if(!group){group={id:'judgeOnly:'+entry.id,kind:'judgeOnly',team:entry.team,t:entry.t,taps:[],judgeRecords:{}};groups.push(group)}
-  group.judgeRecords[entry.device]=[entry];
+  if(!group.judgeRecords[entry.device])group.judgeRecords[entry.device]=[];group.judgeRecords[entry.device].push(entry);
  }
  return groups;
 }

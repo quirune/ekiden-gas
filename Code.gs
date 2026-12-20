@@ -264,30 +264,58 @@ function raceData_(full,judgeDevice="",sheetRoster=null,registrationErrors=[]){
  // 除外・取消された判別記録への古い手動対応は、現在の有効端末で照合し直す。
  const judgeIds=new Set(judges.map(e=>e.id));
  for(const [id,patch] of edits){if(patch.judgeId&&patch.judgeId!=='auto'&&!judgeIds.has(patch.judgeId))edits.set(id,{...patch,judgeId:'auto'})}
- const candidates=groups.map(g=>({...g}));
+ let candidates=groups.map(g=>({...g}));
  for(const e of raw.filter(e=>e.kind==='extra'&&valid(e)))candidates.push({...e,taps:[]});
  for(const g of candidates){const t=edits.get(g.id)?.t;if(Number.isFinite(t))g.t=t;g.inactive=g.kind!=='extra'&&!g.activeTaps.length&&!Number.isFinite(t)}
+ // A fully excluded duplicate is kept inside a nearby active row for restore,
+ // not as an empty competing passage. Never merge two active taps from one device.
+ for(const g of candidates.filter(g=>g.inactive&&g.taps.length&&!Object.keys(edits.get(g.id)??{}).length)){
+  const nearby=candidates.filter(r=>!r.inactive&&!edits.get(r.id)?.excluded&&Math.abs(r.t-g.t)<=tapWindowMs).sort((a,b)=>Math.abs(a.t-g.t)-Math.abs(b.t-g.t));
+  if(nearby.length&&(nearby.length===1||Math.abs(nearby[0].t-g.t)<Math.abs(nearby[1].t-g.t))){nearby[0].taps.push(...g.taps);g.foldedDuplicate=true;}
+ }
+ candidates=candidates.filter(g=>!g.foldedDuplicate);
  candidates.sort((a,b)=>a.t-b.t);
  const windowMs=(settings?.judgeWindow??10)*1000;
+ // Corroborate identification records before matching passages. Primary-device
+ // records seed the groups; a second tap from that same device stays separate.
+ const allJudges=historical.filter(e=>e.kind==='judge'&&!excludedRecords.has(e.id)).map(e=>amendments.has(e.id)?{...e,team:amendments.get(e.id)}:e);
+ const clusters=judges.map(j=>({records:[j]}));
+ const centre=g=>{const times=g.records.map(r=>r.t).sort((a,b)=>a-b),n=times.length;return (times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2};
+ for(const entry of allJudges.filter(e=>e.device!==source).sort((a,b)=>a.t-b.t)){
+  if(entry.team==null)continue;
+  const choices=clusters.filter(g=>g.records[0].team===entry.team&&!g.records.some(r=>r.device===entry.device)&&Math.max(entry.t,...g.records.map(r=>r.t))-Math.min(entry.t,...g.records.map(r=>r.t))<=windowMs*2&&g.records.some(r=>Math.abs(r.t-entry.t)<=windowMs)).sort((a,b)=>Math.abs(centre(a)-entry.t)-Math.abs(centre(b)-entry.t));
+  if(choices.length===1||(choices.length>1&&Math.abs(centre(choices[0])-entry.t)<Math.abs(centre(choices[1])-entry.t)))choices[0].records.push(entry);
+  else clusters.push({records:[entry]});
+ }
+ // Bridge a late primary reading only after other devices corroborate it.
+ for(let i=0;i<clusters.length;i++)for(let j=i+1;j<clusters.length;j++){
+  const a=clusters[i].records,b=clusters[j].records;
+  if(a[0].team==null||a[0].team!==b[0].team||a.some(x=>b.some(y=>x.device===y.device)))continue;
+  const times=[...a,...b].map(e=>e.t);
+  if(Math.max(...times)-Math.min(...times)<=windowMs*2&&a.some(x=>b.some(y=>Math.abs(x.t-y.t)<=windowMs))){a.push(...b);clusters.splice(j,1);j=i;}
+ }
+ const useConsensus=!chosenDevice||clusters.some(g=>g.records.length>1);
+ const matchingJudges=useConsensus?clusters.map(g=>({...g.records[0],t:centre(g),records:g.records})).sort((a,b)=>a.t-b.t):judges;
  const reserved=new Set(candidates.map(g=>edits.get(g.id)?.judgeId).filter(id=>id&&id!=='auto'));
  const eligible=candidates.filter(g=>{const p=edits.get(g.id)||{};return !g.inactive&&!p.gap&&!p.excluded&&(p.judgeId===undefined||p.judgeId==='auto')});
- const automatic=matchJudges_(eligible,judges.filter(j=>!reserved.has(j.id)),windowMs);
+ const automatic=matchJudges_(eligible,matchingJudges.filter(j=>!reserved.has(j.id)),windowMs);
  const used=new Set();
  const rows=candidates.map(g=>{
   const patch=edits.get(g.id)||{};
   const match=automatic.get(g.id);
   const j=g.inactive||patch.gap||patch.excluded?null:patch.judgeId===null?null:
    patch.judgeId&&patch.judgeId!=='auto'?judges.find(j=>j.id===patch.judgeId):match?.judge;
-  if(j)used.add(j.id);
+  if(j)for(const entry of j.records??[j])used.add(entry.id);
+  const originalJudge=j?.records?.[0]??j;
   const {team:override,t:ignoredTime,...rest}=patch;
   const team=patch.teamOverride!==false&&override!==undefined?override:g.kind==='extra'?g.team:j?.team??null;
   const status=patch.status??((patch.confirmed??g.confirmed)?'確定':'暫定');
-  return {...g,...rest,manualTime:Number.isFinite(patch.t),status,confirmed:status==='確定',memo:patch.memo??'',judgeTime:j?.t??null,judgeId:j?.id??null,judgeChoice:patch.judgeId??(patch.judgeId===null?'none':'auto'),ambiguous:!!match?.ambiguous,team};
+  return {...g,...rest,manualTime:Number.isFinite(patch.t),status,confirmed:status==='確定',memo:patch.memo??'',judgeTime:originalJudge?.t??null,judgeId:originalJudge?.id??null,matchedJudgeIds:(j?.records??(j?[j]:[])).map(e=>e.id),judgeChoice:patch.judgeId??(patch.judgeId===null?'none':'auto'),ambiguous:!!match?.ambiguous,team};
  });
  rows.sort((a,b)=>a.t-b.t);
  const profiles=Object.fromEntries(full.filter(e=>e.kind==='profile').map(e=>[e.device,e.nickname]));
  // 基準端末のその1件が使えない場合だけ、他の有効端末の一致する番号で補う。
- const fallbackMatches=judgeDevices.filter(d=>d!==source).map(device=>matchJudges_(rows.filter(r=>!r.inactive&&!r.excluded),historical.filter(e=>e.kind==='judge'&&e.device===device&&!excludedRecords.has(e.id)).map(e=>amendments.has(e.id)?{...e,team:amendments.get(e.id)}:e).sort((a,b)=>a.t-b.t),windowMs));
+ const fallbackMatches=(useConsensus?[]:judgeDevices).filter(d=>d!==source).map(device=>matchJudges_(rows.filter(r=>!r.inactive&&!r.excluded),historical.filter(e=>e.kind==='judge'&&e.device===device&&!excludedRecords.has(e.id)).map(e=>amendments.has(e.id)?{...e,team:amendments.get(e.id)}:e).sort((a,b)=>a.t-b.t),windowMs));
  for(const row of rows){
   const patch=edits.get(row.id)??{};
   if(row.judgeId||row.inactive||row.excluded||row.gap||(patch.teamOverride!==false&&patch.team!==undefined))continue;
@@ -303,7 +331,9 @@ function raceData_(full,judgeDevice="",sheetRoster=null,registrationErrors=[]){
   const activeMatches=matchJudges_(rows.filter(r=>!r.inactive&&!r.excluded&&!r.gap),entries.filter(e=>!excludedRecords.has(e.id)),windowMs,true);
   for(const entry of entries){
    const pinned=recordRows.get(entry.id);
-   const row=excludedRecords.has(entry.id)?rows.find(r=>pinned&&(r.id===pinned||r.taps.some(t=>t.id===pinned))):rows.find(r=>r.judgeId===entry.id)??rows.find(r=>activeMatches.get(r.id)?.judge?.id===entry.id);
+   const sameTeam=entry.team==null?[]:rows.filter(r=>!r.inactive&&!r.excluded&&!r.gap&&r.team===entry.team&&Math.abs(r.t-entry.t)<=windowMs);
+   const uniqueTeam=sameTeam.length===1?sameTeam[0]:null;
+   const row=excludedRecords.has(entry.id)?uniqueTeam??rows.find(r=>pinned&&(r.id===pinned||r.taps.some(t=>t.id===pinned))):rows.find(r=>r.matchedJudgeIds?.includes(entry.id))??rows.find(r=>r.judgeId===entry.id)??uniqueTeam??rows.find(r=>activeMatches.get(r.id)?.judge?.id===entry.id);
    if(!row)continue;
    if(!row.judgeRecords[device])row.judgeRecords[device]=[];
    row.judgeRecords[device].push(entry);row.judges[device]=row.judges[device]??entry;displayedJudges.add(entry.id);
