@@ -53,11 +53,11 @@ assert.equal(core.raceData_([...ended,{kind:'edit',run:'run',target:'t1-1',patch
 results=core.resultsData_(core.raceData_([...ended,{kind:'memo',run:'run',text:'秘密のメモ',device:'secret-device'}]));
 assert.ok(!JSON.stringify(results).includes('秘密のメモ'));
 assert.ok(!JSON.stringify(results).includes('secret-device'));
-// 端末選択は全画面・サーバーで同じ設定を使う。
+// 旧端末選択設定があっても全端末を早い順に照合する。
 const a={kind:'tap',id:'tap',device:'clock',run:'run',t:12000};
 const judges=[{kind:'judge',id:'ja',device:'judge-a',team:1,run:'run',t:12000},{kind:'judge',id:'jb',device:'judge-b',team:2,run:'run',t:12000}];
 data=core.raceData_([start,a,...judges,{kind:'settings',run:'run',judgeDevice:'judge-b'},{kind:'settings',run:'run',judgeWindow:5}]);
-assert.equal(data.rows[0].team,2);assert.equal(data.windowMs,5000);
+assert.equal(data.rows[0].team,1);assert.equal(data.windowMs,5000);
 // 速報キーは読取専用。書込APIは空バッチでも拒否する。
 let stored=[];
 const sheet={getLastRow:()=>stored.length+1,getRange:(row,col,count)=>({getValues:()=>stored.slice(row-2,row-2+count).map(r=>[r[1]]),setValues:rows=>stored.push(...rows)})};
