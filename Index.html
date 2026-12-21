@@ -46,13 +46,14 @@ const $=id=>document.getElementById(id);
 const uid=()=>crypto.randomUUID();
 const localKey='ekiden:'+boot.key;
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
-const device=get('ekiden-device',null)||uid();
-localStorage.setItem('ekiden-device',JSON.stringify(device));
+const readOnly=['results','stopwatch'].includes(boot.mode);
+const device=readOnly?'viewer':get('ekiden-device',null)||uid();
+if(!readOnly)try{localStorage.setItem('ekiden-device',JSON.stringify(device))}catch(_){}
 let stopwatchState={zero:null,stop:null},stopwatchReady=false;
 let queue=['results','stopwatch'].includes(boot.mode)?[]:get(localKey,[]), events=[], cursor=0, ready=false, busy=false, clockOffset=0;
 let selected=null, movies=[], active=null, jump=null, judgeDevice='';
 let playhead=null,clockRun=null,reviewData=null,clockView=null,recordView=get(localKey+':view','time');
-let liveResults=null,resultKind='team',resultCategory={gender:'',division:''},lastResultUpdate=null;
+let liveResults=null,resultKind='team',resultCategory={gender:'',division:''},lastResultUpdate=null,resultSyncError='';
 let registration={teams:[],teamCount:0,errors:[],configured:false},teamButtonFingerprint='';
 let adminDraft=[],adminDirty=false,adminRevision=null,adminSaving=false;
 const rpc=(name,...args)=>new Promise((ok,bad)=>google.script.run.withSuccessHandler(ok).withFailureHandler(bad)[name](boot.mode,boot.key,...args));
@@ -74,9 +75,14 @@ async function sync(){
   }
   const sent=Date.now(), state=await rpc('readState',cursor);
   const received=Date.now();
-  lastResultUpdate=received;
+  if(boot.mode!=='results')lastResultUpdate=received;
   if(boot.mode==='stopwatch'){stopwatchState=state.clock;stopwatchReady=true;ready=true;if(received-sent<2000)clockOffset=state.now-(sent+received)/2;$('status').textContent='接続済み';renderStopwatch();return}
-  if(boot.mode==='results'){liveResults=state.results;ready=true;$('status').textContent='自動更新中';renderResults();return}
+  if(boot.mode==='results'){
+   if(!state.results||!Array.isArray(state.results.teams)||!Array.isArray(state.results.individuals)||!Array.isArray(state.results.issues))throw new Error('Invalid results response');
+   const previous=liveResults;liveResults=state.results;
+   try{renderResults()}catch(error){liveResults=previous;throw error}
+   resultSyncError='';lastResultUpdate=received;ready=true;$('status').textContent='自動更新中';return;
+  }
   if(state.registration)registration=state.registration;
   if(!ready||(!race().run&&received-sent<1000))clockOffset=state.now-(sent+received)/2;
   if(state.cursor<cursor){events=[];cursor=0;return}
@@ -85,7 +91,8 @@ async function sync(){
   const ack=new Set(batch.map(e=>e.id));
   queue=queue.filter(e=>!ack.has(e.id));saveQueue();
   $('status').textContent=queue.length?'未送信 '+queue.length:'接続済み';
- }catch(error){$('status').textContent='通信待ち'+(queue.length?' · 未送信 '+queue.length:'');$('status').title=error.message??String(error);console.error(error)}
+ }catch(error){if(boot.mode==='results'){resultSyncError=error.message==='係別URLを確認してください。'?'速報URLを確認してください':'更新に失敗しました。再試行中';$('status').textContent=resultSyncError;return}
+  $('status').textContent='通信待ち'+(queue.length?' · 未送信 '+queue.length:'');$('status').title=error.message??String(error);console.error(error)}
  finally{busy=false;render()}
 }
 const all=()=>[...new Map([...events,...queue].map(e=>[e.id,e])).values()];
@@ -281,7 +288,7 @@ $('role').value=get(localKey+':role','tap');
 function setRole(){
  const timing=$('role').value==='tap';
  $('tap').hidden=!timing;$('judge').hidden=timing;
- localStorage.setItem(localKey+':role',JSON.stringify($('role').value));
+ if(boot.mode==='lap')try{localStorage.setItem(localKey+':role',JSON.stringify($('role').value))}catch(_){}
  if(ready)render();
 }
 $('role').onchange=setRole;setRole();
@@ -653,11 +660,12 @@ function renderResults(){
  $('printResults').hidden=boot.mode!=='review';
  $('teamRanks').setAttribute('aria-pressed',String(resultKind==='team'));$('individualRanks').setAttribute('aria-pressed',String(resultKind==='individual'));
  for(const [id,key] of [['rankGender','gender'],['rankCategories','division']])$(id).value=resultCategory[key]||'';
+ $('resultsUpdate').textContent=[lastResultUpdate?'更新 '+new Date(lastResultUpdate).toLocaleTimeString('ja-JP',{hour12:false}):'読み込み中',resultSyncError].filter(Boolean).join(' ／ ');
  if(!result){$('resultsState').textContent='結果を読み込んでいます。';return}
  if(boot.mode==='results')document.querySelector('#results h1').textContent=(result.tournament?.name||'学内駅伝')+' 速報・結果';
  $('tournamentInfo').textContent=boot.mode==='review'?[result.tournament?.name,result.tournament?.date].filter(Boolean).join(' ／ '):'';
  $('resultsState').textContent=result.stop?'終了':result.run?'競技中':'開始前';
- $('resultsUpdate').textContent=lastResultUpdate?'更新 '+new Date(lastResultUpdate).toLocaleTimeString('ja-JP',{hour12:false}):'';
+
  $('resultsIssues').textContent=result.issues.join(' ／ ');
  const rows=rankedResults_(result,resultCategory,resultKind);
  const showCategory=typeof resultCategory==='object'?!(resultCategory.gender&&resultCategory.division):resultCategory==='総合';
@@ -790,4 +798,5 @@ if(boot.mode==='admin')void loadAdmin();else{render();void sync();}
 setInterval(sync,boot.mode==='results'?5000:3000);
 if(boot.mode==='stopwatch')setInterval(renderStopwatch,100);
 window.addEventListener('online',sync);
+if(boot.mode==='results'){window.addEventListener('focus',sync);document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')void sync()});}
 </script></body></html>
